@@ -4,6 +4,8 @@ What changed and why, including reverts. Dates are absolute.
 
 ## 2026-12-01
 
+- **`sigtui`, read-only (decision 36).** `sigtui` or `sigcli tui`: health, hosts, routes, secret names and setup checks on screen. No host is contacted until asked, text from hosts is shown as plain text, and nothing is changed. Needs the `tui` extra (Textual).
+
 - **A host can be exempt from the exposed ports alert.** `firewall_exposed_alert: false` keeps the warning in the run's log and sends nothing; no firewall rule changes. A fleet can give it to a tag, for example `prop: [behind_firewall]` with `vars/group/prop_behind_firewall.yml`.
 
 - **Only failures are sent.** The notes after a successful run with changes and after a recovery are now off (`RECONCILE_NOTIFY_CHANGES=1`, `RECONCILE_NOTIFY_RECOVERY=1` turn them on), as are the success notes of the apt and compose update jobs and the exposure watch's "cleared" note (a role variable each). `fleet-notify` cuts every message body to 300 characters, and the apt and restic failure messages carry the last 3 lines of their log.
