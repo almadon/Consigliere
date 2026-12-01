@@ -1,8 +1,10 @@
 # Consigliere
 
+*** Serverless [deployment | configuration | reconciliation | management | alerting ] for the serverless future. ***
+
 **A [GitOps](https://en.wikipedia.org/wiki/GitOps) framework that keeps a small-to-medium fleet of hosts converged, each one pulling its own configuration over [Tailscale](https://tailscale.com).**
 
-***Declare & Chill***
+
 
 > **Status: in testing.** Used on a real fleet, but the interfaces still move and several roles have not been run on every platform.
 > This project comes with no warranty or guarantee of fitness for any purpose. Use it at your own risk.
