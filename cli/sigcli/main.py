@@ -22,12 +22,13 @@ LOOK (changes nothing in your fleet or on your hosts)
   host show HOST              one host's entry and the secrets it can read
   route list [HOST]           routes and the files that define them
   secret list                 secret names and who can read them, never values
+  tui                         the same views on screen; also: sigtui
 
 NOT BUILT YET (use the fleet repo's scripts/ for now)
   changes: init, host, cert, route, feature and secret commands
   on hosts: run, reconcile (today: fleet-run.sh, reconcile-now.sh)
-  sigtui (or: sigcli tui): the same tasks as menus and wizards. It will
-  be the guided way to set up a fleet.
+  setting up and changing a fleet in sigtui, with step-by-step screens.
+  Today sigtui only shows things; it will be the guided way to set up.
 
 OPTIONS
   --fleet PATH    fleet repo (default: SIG_FLEET, else found from this folder)
@@ -39,6 +40,7 @@ EXAMPLES
   sigcli health
   sigcli health web1 db1
   sigcli host show web1
+  sigtui
 """
 
 COMMANDS = {
@@ -53,11 +55,14 @@ COMMANDS = {
               "3: nothing failing, but something unknown. 2: sigcli could not run.\n\nExample: sigcli health web1",
     "host": "sigcli host list [--json]\nsigcli host show HOST [--json]\n\nReads config/inventory/hosts.yml.\n\nExample: sigcli host show web1",
     "route": "sigcli route list [HOST]\n\nRuns the fleet repo's scripts/routes.sh.\n\nExample: sigcli route list web1",
+    "tui": "sigcli tui   (or: sigtui)\n\nThe terminal interface: health, hosts, routes, secret names and setup checks. In this version it only\n"
+           "shows things. Hosts are contacted only when you press r. Keys: 1 to 5 switch tabs, r refreshes,\n"
+           "c runs the fleet repo's checks, q quits. It needs the tui extra (see cli/README.md).\n\nExample: sigtui",
     "secret": "sigcli secret list [--json]\n\nSecret names and who can read each, from public data in the encrypted files. It never decrypts.\n\n"
               "Example: sigcli secret list",
 }
 
-NOT_BUILT = ("init", "run", "reconcile", "cert", "feature", "tui", "template")
+NOT_BUILT = ("init", "run", "reconcile", "cert", "feature", "template")
 
 
 class Usage(Exception):
@@ -88,6 +93,16 @@ def fleet_script(path, name, args):
     if not os.path.isfile(script):
         raise F.Problem(f"{script} is missing from the fleet repo")
     return subprocess.run([script, *args], cwd=path).returncode
+
+
+def cmd_tui(path):
+    try:
+        from . import tui
+    except ImportError as e:
+        if (e.name or "").split(".")[0] not in ("textual", "rich"):
+            raise
+        raise F.Problem("sigtui needs the tui extra: uv tool install --editable './cli[tui]' from the framework checkout") from e
+    return tui.run(path)
 
 
 def cmd_doctor(args, fleet_arg, as_json):
@@ -169,13 +184,17 @@ def run(argv):
     flags = [a for a in rest if a.startswith("-")]
     if flags:
         raise Usage(f"unknown option for {command}: {flags[0]}")
-    if as_json and command in ("check", "route"):
+    if as_json and command in ("check", "route", "tui"):
         raise Usage(f"{command} has no --json output")
     if command == "doctor":
         if rest:
             raise Usage("doctor takes no arguments")
         return cmd_doctor(rest, fleet_arg, as_json)
     path = F.find(fleet_arg)
+    if command == "tui":
+        if rest:
+            raise Usage("tui takes no arguments")
+        return cmd_tui(path)
     if command == "check":
         if rest:
             raise Usage("check takes no arguments")
@@ -201,3 +220,8 @@ def main(argv=None):
     except BrokenPipeError:      # the reader went away (sigcli ... | head): not an error
         os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
         return 0
+
+
+def tui_main():
+    """The `sigtui` command: the same as `sigcli tui`. It lives here so that a missing extra gives a plain message."""
+    return main(["tui", *sys.argv[1:]])

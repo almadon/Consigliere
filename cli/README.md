@@ -1,14 +1,20 @@
 # sigcli
 
-Set up and run a [Consigliere](../README.md) fleet from your admin machine. **This first version only looks:** `doctor`, `check`, `health` and lists. Design and plan: [docs/sigcli.md](../docs/sigcli.md).
+Set up and run a [Consigliere](../README.md) fleet from your admin machine. **This version only looks:** `doctor`, `check`, `health` and lists, as commands (`sigcli`) and on screen (`sigtui`). Design and plan: [docs/sigcli.md](../docs/sigcli.md).
 
 ## Install
 
 From a checkout of this repository, with [uv](https://docs.astral.sh/uv/) (or `pipx install --editable ./cli`):
 
 ```bash
-uv tool install --editable ./cli
+uv tool install --editable './cli[tui]'
 ```
+
+Leave out `[tui]` for the command line alone. `sigtui` uses [Textual](https://github.com/Textualize/textual) (MIT).
+
+## sigtui
+
+Run `sigtui` (or `sigcli tui`) inside your fleet repo. Tabs: health, hosts, routes, secret names with who can read them, and setup checks. Keys: 1 to 5 switch tabs, `r` refreshes the tab, `c` runs the repo checks, `q` quits. **No host is contacted until you press `r` on the health tab**, because that can make your SSH agent ask for approval. If a health check cannot run, earlier results are cleared rather than left looking current. Nothing in this version changes anything.
 
 It needs Python 3.11 or newer and PyYAML. Run `sigcli` inside your fleet repo, or set `SIG_FLEET`. `sigcli` on its own prints the usage.
 
