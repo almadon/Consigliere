@@ -90,6 +90,13 @@ class Judge(unittest.TestCase):
         self.assertIn("container db: Restarting", text)
         self.assertEqual(judge(probe("container_exited=old|Exited (143) 3 months ago"))[0], "warning")
 
+    def test_alerts_waiting_are_shown(self):
+        self.assertEqual(judge(probe("alerts_waiting=0"))[0], "ok")
+        status, text = judge(probe("alerts_waiting=2"))
+        self.assertEqual(status, "warning")
+        self.assertIn("2 alert(s) not sent yet", text)
+        self.assertEqual(judge(probe("alerts_waiting=error"))[0], "unknown")
+
     def test_certificates(self):
         entry = {"cert": ["a.example"]}
         far, soon, now = ("cert=a.example|Mar  1 04:26:20 2030 GMT",

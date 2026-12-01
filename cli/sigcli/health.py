@@ -143,6 +143,12 @@ def judge(facts, entry, heads, now):
         elif days < CERT_WARN_DAYS:
             add(WARN, f"certificate {name}: {days} days left")
 
+    waiting = facts.get("alerts_waiting", "0")      # absent: the host keeps no alert queue
+    if waiting == "error":
+        add(UNKNOWN, "the alerts waiting to be sent could not be read")
+    elif waiting != "0":
+        add(WARN, f"{waiting} alert(s) not sent yet, waiting for a retry")
+
     status = max((level for level, _ in findings), key=RANK.get, default=OK)
     findings.sort(key=lambda f: -RANK[f[0]])
     return status, findings, info

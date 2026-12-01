@@ -1,0 +1,45 @@
+---
+# Safe apply is the rule (decision 34). test_safe_apply_coverage.py fails when a role writes configuration and manages a
+# service without safe_apply and is not listed here, and when an entry here is no longer needed.
+#
+#   exempt:  safe_apply cannot or should not apply. Say why. An exemption for a real service also needs a recovery plan
+#            (a verified backup and how to restore it) recorded in the role's README.
+#   pending: still to convert. This list only gets shorter: lower pending_limit when you remove a role.
+
+exempt:
+  safe_apply: "this is the mechanism itself"
+  platform: "provides the package, service and schedule building blocks; the role that calls them owns the change"
+
+pending_limit: 25
+
+# None of these has been reviewed for conversion yet. The groups are the order to take them in.
+pending:
+  # 1. A bad change can cut off remote access: these need a timed automatic revert unless access is confirmed.
+  #    What protection each has today is to be checked first.
+  firewall: "access: firewall rules can lock the host out"
+  tailscale: "access: the tailnet is how the host is reached"
+  baseline: "access: includes SSH and system settings"
+  dns_resolver: "access: name resolution that updates and the tailnet depend on"
+  docker: "access and services: the daemon every container runs under"
+  # 2. The edge. A bad change takes every site on the host down.
+  traefik_server: "edge: serves the sites; being converted in separate work (2026-12-01)"
+  # 3. Services. Some may migrate their data when they start; those may need to be exempt with a backup plan instead.
+  apprise_server: "service: not converted"
+  arcane_agent: "service: not converted"
+  arcane_server: "service: not converted"
+  arkeep_agent: "service: not converted"
+  arkeep_server: "service: not converted"
+  beszel_agent: "service: not converted"
+  beszel_hub: "service: not converted"
+  certwarden_server: "service: not converted"
+  cmdr: "service: not converted"
+  garage: "service: not converted"
+  grafana_server: "service: not converted"
+  homarr: "service: not converted"
+  loki_server: "service: not converted"
+  muximux: "service: not converted"
+  pbs_server: "service: not converted"
+  restic_server: "service: not converted"
+  semaphore_server: "service: not converted"
+  victoria_server: "service: not converted"
+  wazuh_agent: "service: not converted"

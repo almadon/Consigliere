@@ -54,4 +54,12 @@ for f in /opt/common/certs/*/fullchain.pem; do
     echo "cert=$n|unreadable"
   fi
 done
+# Alerts that fleet-notify could not send and is retrying.
+if [ -d /var/spool/fleet-notify ]; then
+  if n=$(find /var/spool/fleet-notify -mindepth 1 -maxdepth 1 -type d -name 'm.*' 2>/dev/null); then
+    echo "alerts_waiting=$(printf '%s' "$n" | grep -c .)"
+  else
+    echo "alerts_waiting=error"
+  fi
+fi
 echo "probe_end=1"

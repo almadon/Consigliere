@@ -47,3 +47,17 @@
     owner: root
     group: root
     mode: "0755"
+
+# An alert that could not be sent is kept in /var/spool/fleet-notify; this sends what is waiting.
+- name: Retry alerts that could not be sent
+  ansible.builtin.include_role:
+    name: platform
+    tasks_from: schedule
+  vars:
+    platform_schedule:
+      name: fleet-notify-retry
+      header: "Managed by Ansible (hosts/roles/notify_client)"
+      description: "Send fleet alerts that are waiting"
+      timer_description: "Retry waiting fleet alerts"
+      command: /usr/local/bin/fleet-notify --flush
+      calendar: "*:0/5"

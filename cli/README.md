@@ -20,7 +20,7 @@ It needs Python 3.11 or newer and PyYAML. Run `sigcli` inside your fleet repo, o
 
 ## What health does not see
 
-- It reports when you ask. It is not alerting.
+- It reports when you ask. It is not alerting. It does show alerts a host has not managed to send yet.
 - A host behind a commit that is less than 45 minutes old shows as "update pending", not failing. While `main` keeps moving, a stuck host is caught by its last run failing, or after 8 hours without a successful apply.
 - Containers that are stopped cleanly, or created and never started, are not listed.
 

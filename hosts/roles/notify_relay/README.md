@@ -4,11 +4,11 @@ Fleet alerts through Home Assistant's [Supernotify](https://supernotify.rhizomat
 
 - **Does:** `notify_client` installs `fleet-notify` on a host; it sends the alert to the relay. `notify_relay` runs the relay, which calls the `supernotify/notify` action.
 - **Owns settings:** this repo and the fleet repo. Who gets what, and how, is configured in Supernotify.
-- **Keeps state:** none. Alerts are not queued or retried.
+- **Keeps state:** none on the relay. A sending host keeps alerts that could not be sent in `/var/spool/fleet-notify` (readable by root only).
 - **Rolls back by:** `safe_apply` on the relay's code and compose file. The secrets file is not rolled back.
 - **Exposes:** port 8087 on the relay host's tailnet address: `POST /notify` (needs the shared key) and `GET /healthz`.
 
-**There is no second delivery path.** If Home Assistant or the relay is down, the alert is not delivered. `fleet-notify` then exits non-zero and says why. Watch Home Assistant from something outside it.
+**There is no second delivery path.** If Home Assistant or the relay is down, the alert is not delivered then. `fleet-notify` exits non-zero, logs `ALERT NOT SENT` with the reason, keeps the alert, and a timer (`fleet-notify-retry`, every five minutes) sends it when it can, with its original time in the title. An alert is dropped, with a log line, after 24 hours, when more than 50 are waiting (oldest first), or when the relay refuses its content. The same alert is not queued twice. A retry can arrive twice or out of order. `sigcli health` shows how many are waiting. Watch the hosts, the relay and Home Assistant from something outside them.
 
 ## Setting it up
 
