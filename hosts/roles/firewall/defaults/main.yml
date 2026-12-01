@@ -31,8 +31,11 @@ firewall_docker_trusted_ifaces: ["lo", "{{ firewall_tailnet_interface }}", "dock
 # Networks allowed to reach published ports, e.g. a LAN: ["192.168.1.0/24"].
 firewall_docker_trusted_sources: []
 # After each run, list containers publishing a port on all interfaces that nothing opens on
-# purpose (and tell Apprise if fleet-notify exists).
+# purpose (and tell the admin if fleet-notify exists).
 firewall_docker_report: true
+# false: keep that warning in the run's log but send no alert. For a host whose exposed ports are accepted, for example one behind
+# a network firewall. It changes no firewall rule: ufw and the docker guard stay as they are.
+firewall_exposed_alert: true
 
 # Some cloud images (Oracle Cloud's Ubuntu, for one) arrive with firewall rules saved for netfilter-persistent: allow SSH, then REJECT everything else in
 # INPUT and FORWARD. Those rules sit BEFORE ufw's chains, so ufw's allows for host services (the tailnet interface, a syslog listener) never get a say,
