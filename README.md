@@ -1,7 +1,8 @@
 # Welcome to Consigliere!
 
+*Your partner in c̶r̶i̶m̶e̶ ops.*
 
-*A declarative framework for cross-platform host **[deployment | configuration | reconciliation | management | observability | alerting ]**. Git-as-SSoT, with no central management server required for core functionality*
+A declarative framework for cross-platform host **[deployment | configuration | reconciliation | management | observability | alerting ]**. Git-as-SSoT, with no central management server required.
 
 
 ## Synopsis
