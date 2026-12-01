@@ -30,4 +30,4 @@ Use it (the caller renders the content):
 
 **Tested** with Ansible: locally with a command-type service (first install, good change, bad change rolled back, same bad content refused, fix applied, no-op rerun), and on a real host with a throwaway systemd unit that crash-loops into systemd's start limit (rolled back, running again on the old files, failed content remembered). The compose kind is written the same way but has not been exercised against a real container yet.
 
-Used by: `otel_agent`. The other roles that own service configuration (`traefik_server`, `apprise_server`, `muximux`, `loki_server`, `grafana_server`, `victoria_server`, `cmdr`) are to follow, one at a time.
+Used by: `otel_agent`, `forgejo_runner`, `notify_relay` and `zwave_js_ui`. Every other role that owns a service's configuration still writes it and restarts, with no automatic restore; among them `traefik_server`, `apprise_server`, `muximux`, `loki_server`, `grafana_server`, `victoria_server` and `cmdr`, which are to follow, one at a time.

@@ -12,7 +12,7 @@ A role that sets something up and then leaves it to the app's own UI is a legiti
 | Tailscale enrollment | This repo, first run | Seeded once | Auth keys are never stored | `bootstrap.sh` prompt | Re-run `tailscale up` |
 | Tailscale ACLs and tailnet settings | The Tailscale admin console | Read-only here | Policy belongs to the network, not a host | Tailscale admin | Tailscale's own history |
 | Docker engine, published-port guard | This repo | Rewritten every run | The guard is what keeps ufw meaningful | `docker` role | Package manager |
-| Traefik routes, headers, certificates | This repo | Rewritten every run, via `safe_apply` for service config | Routes are declared per host | Fleet `config/routes/<domain>.yml` | `<file>.last-good` next to each file |
+| Traefik routes, headers, certificates | This repo | Rewritten every run; route data is checked before anything is written. Not on `safe_apply` yet | Routes are declared per host | Fleet `config/routes/<domain>.yml` | Nothing automatic: revert the change in git and let the host reconcile |
 | ACME issuance | Cert Warden (this repo deploys it) | Issued once, fetched as files | DNS credentials live on one host | `certwarden_*` roles | Cert Warden's own store |
 | otel agent config | This repo | Rewritten every run, via `safe_apply`; a systemd service where there is apt and systemd, a container elsewhere | The collector must never crash-loop silently | `otel_agent` defaults and fleet vars | `<file>.last-good` |
 | Loki, VictoriaMetrics storage | The service | Data kept on a data disk | Data is not config | Retention in role vars | Per the fleet's backup jobs |

@@ -12,7 +12,7 @@ What is true right now, including what does not work. This file has an expiry: d
 
 ## Known gaps
 
-- **`safe_apply` covers three roles** (`otel_agent`, `forgejo_runner`, `zwave_js_ui`). Other roles that own a service's config still write a file and restart, with no automatic restore after a bad config. See [decisions.md](decisions.md) #3.
+- **`safe_apply` covers four roles** (`otel_agent`, `forgejo_runner`, `notify_relay`, `zwave_js_ui`). Other roles that own a service's config still write a file and restart, with no automatic restore after a bad config. See [decisions.md](decisions.md) #3.
 - **Role READMEs are not all on the contract block** from [ownership.md](ownership.md); 25 of 43 roles have a README at all.
 - **macOS and Windows are not on the platform layer.** macOS has its own small playbook; Windows is a separate PowerShell reconciler, run on one VM only, with its `ssh` and `tailscale` roles and the MinGit and Tailscale installers not yet run on a host and no ARM64 Windows tried ([windows-host.md](windows-host.md)).
 - **Alpine hosts run only container-based roles in practice.** The host-level roles pass the matrix in a container, but no Alpine host reconciles natively (no bootstrap for it), so `wazuh_agent`, `firewall` (ufw) and `dns_resolver` do not run there (`otel_agent` runs there as a container). `otel_agent` has a container mode for these hosts (decision 27). It runs on an Unraid host and on a Proxmox LXC in the maintainer's fleet, and was tested against the collector image and from an Alpine container driving the host's Docker. It has not run on a real Alpine host.
