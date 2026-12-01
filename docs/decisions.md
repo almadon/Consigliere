@@ -241,3 +241,7 @@ Numbered, never reused. A reversed decision gets a new entry that supersedes the
 ## 31 and 34
 
 #31 said alerts are not retried. `fleet-notify` now keeps and retries them (#34). There is still no second delivery path.
+
+## 35. The README is a summary; the documentation lives in docs/ and is published on almadon.dev
+
+**2026-12-01.** **Chosen.** The README keeps what conformIT requires of it and an index grouped like the sidebar of [the documentation site](https://almadon.dev/consigliere/). Everything else lives in `docs/` and the module READMEs, which the site is built from. **Why.** The README had grown into a second copy of the documentation, and readers now have a site to browse. **Cost.** The grouping is kept in two places, the README and the site's `projects.toml`, and nothing checks that they agree. A few facts (the summary, the first-run steps, the overwrite warning) are said both in the README and in `docs/`. **Rejected.** A README that only points to the site: it must still stand on its own on GitHub and in a clone. **Revisit if** the two groupings drift apart.

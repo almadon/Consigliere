@@ -1,7 +1,52 @@
 # Ownership
 
-What Consigliere manages, who controls each thing, and why. The summary table is in the [README](../README.md#what-consigliere-manages-and-what-it-does-not); this is the full one.
+What Consigliere manages, who controls each thing, and why. [At a glance](#at-a-glance) is the summary; the [full table](#full-table) follows it.
 A role that sets something up and then leaves it to the app's own UI is a legitimate answer. An unstated one is not.
+
+## At a glance
+
+### Managed by Consigliere
+
+> [!WARNING]
+> Manual configuration changes will be overwritten by Consigliere's reconciler; this is intentional. Do not make changes to these properties anywhere other than your private fleet repo.
+
+> Configuration changes to the components listed in this table should be edited in your private fleet repo. They will be applied at next reconcile. 
+
+| Area | What | Where it is declared |
+|---|---|---|
+| Host OS | Packages, users, [SSH](https://en.wikipedia.org/wiki/Secure_Shell) hardening, [sysctl](https://en.wikipedia.org/wiki/Sysctl), [unattended upgrades](https://wiki.debian.org/UnattendedUpgrades), hostname, time zone, journald and reconcile limits | `baseline` role, `vars/` |
+| Network | Tailscale install and enrollment, the [ufw](https://launchpad.net/ufw) firewall (tailnet open, the world only where a tag asks), DNS resolver | `tailscale`, `firewall`, `dns_resolver` |
+| Container engine | [Docker](https://docs.docker.com/engine/) install, the guard that controls published ports, [Arcane](https://github.com/getarcaneapp/arcane)'s own containers | `docker`, `arcane_*` |
+| Edge | [Traefik](https://github.com/traefik/traefik) routes (one file per domain, each route naming the host that serves it), headers and certificates, issued once by [Cert Warden](https://github.com/gregtwallace/certwarden) and fetched as files | `traefik_server`, `certwarden_*`, `config/routes/<domain>.yml` |
+| Observability | The [OpenTelemetry](https://github.com/open-telemetry/opentelemetry-collector-contrib) agent on each host, [Loki](https://github.com/grafana/loki), [VictoriaMetrics](https://github.com/VictoriaMetrics/VictoriaMetrics), [Grafana](https://github.com/grafana/grafana)'s provisioned data sources and dashboards, exposure scans | `otel_agent`, `loki_server`, `victoria_server`, `grafana_server`, `exposure_watch` |
+| Backups | The [Arkeep](https://github.com/arkeep-io/arkeep) server and agents, the [restic](https://github.com/restic/restic) [REST target](https://github.com/restic/rest-server) and mirror | `arkeep_*`, `restic_*` |
+| Security | The [Wazuh](https://github.com/wazuh/wazuh) agents and the manager's kernel setting | `wazuh_*` |
+| Consoles | [Cmdr](../hosts/roles/cmdr/README.md) (the fleet console), [Muximux](https://github.com/mescon/Muximux) tiles, [Homarr](https://github.com/homarr-labs/homarr) and its sign-in gate | `cmdr`, `muximux`, `homarr` |
+| Shared services | [Garage](https://garagehq.deuxfleurs.fr) S3, notifications ([Apprise](https://github.com/caronc/apprise), or a relay to [Home Assistant](https://www.home-assistant.io) [Supernotify](https://supernotify.rhizomatics.org.uk)) and run reports, scheduled apt and [Compose](https://docs.docker.com/compose/) updates, [Forgejo runner](https://code.forgejo.org/forgejo/runner) | `garage`, `apprise`, `apt_updates`, `compose_updates`, `forgejo_runner` |
+| Secrets access | Who can decrypt which secret, derived from tags | `config/secrets/`, `scripts/access.sh` in the fleet repo |
+| Platforms | What kind of machine each host is ([Debian](https://www.debian.org), [Ubuntu](https://ubuntu.com), [Alpine](https://alpinelinux.org), Unraid), so a role runs only where it can: capabilities, releases, tool versions, and portable package, repository, service, schedule, boot and download tasks | `hosts/platforms/`, the `platform` role, `os:` and `arch:` in the host table |
+| Windows hosts (experimental) | Clock, Windows Update policy, Defender, firewall, Remote Desktop, [OpenSSH](https://www.openssh.com) and Tailscale, from a pull-only PowerShell reconciler | `windows/`, `windows_*` variables |
+
+### Not managed: owned by something else
+
+> These, and just about everything else running on your host, is managed independently. 
+
+| Thing | Owner | Consigliere's part |
+|---|---|---|
+| Application stacks (`stacks/`) | **Arcane**, which syncs them from git and owns drift and redeploys | Installs Arcane, never touches the running containers |
+| Edits made in an app's own UI: Grafana dashboards saved in the UI, Muximux tiles you add, Homarr boards | **You, in that app** | Only what is declared is restored; everything else is yours |
+| Who may sign in, groups, passkeys, OIDC clients | **Your identity provider** (for example [Pocket ID](https://github.com/pocket-id/pocket-id)) | Reads the [OIDC](https://en.wikipedia.org/wiki/OpenID_Connect) client ID and secret from a sops secret |
+| [DNS](https://en.wikipedia.org/wiki/Domain_Name_System) records, registrar settings | **Your DNS provider** | Documents the names; the one automated part is the [ACME](https://en.wikipedia.org/wiki/Automatic_Certificate_Management_Environment) challenge record |
+| Tailscale ACLs, tailnet settings, key expiry | **The Tailscale admin console** | Enrolls the host; never edits the policy |
+| Cloud provider firewalls and security lists (for example Oracle's) | **The provider** | Leaves them alone |
+| Creating hosts: VMs, VPSs, bare metal, hypervisor guests | **You** (provisioning is not built) | Takes a host that already exists and makes it converge |
+| Proxmox, Unraid and the hardware under them | **The platform itself** | Container-based roles run on Unraid and Alpine hosts; Proxmox has its own [guide](proxmox-host.md) |
+| Data inside services: backups' contents, databases, object storage buckets' contents | **The service and you** | Runs the service and declares buckets and keys, not the data |
+| Hand-registered credentials: the Forgejo runner registration, Garage's capacity layout | **You, once** | Keeps the result in place afterwards |
+
+The mechanism and rollback for each thing are in the [full table](#full-table).
+
+## Full table
 
 | Thing | Owner | Mechanism | Why | Where to change it | Backup |
 |---|---|---|---|---|---|

@@ -1,6 +1,6 @@
 # Architecture
 
-How the pieces fit, and why each is where it is. The picture is at the top of the [README](../README.md); this is the reasoning behind it.
+How the pieces fit, and why each is where it is. The picture is in the [overview](overview.md); this is the reasoning behind it.
 
 ## Two repositories
 
