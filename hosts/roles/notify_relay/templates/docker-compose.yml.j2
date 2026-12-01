@@ -25,6 +25,7 @@ services:
       PORT: "8080"
       RELAY_HA_URL: {{ notify_relay_ha_url | to_json | replace('$', '$$') }}
       RELAY_ACTION: {{ notify_relay_action | to_json }}
+      RELAY_ICON_URL: {{ notify_relay_icon_url | to_json | replace('$', '$$') }}
       RELAY_TARGETS: {{ notify_relay_targets | to_json | to_json | replace('$', '$$') }}
       RELAY_PRIORITIES: {{ notify_relay_priorities | to_json | to_json | replace('$', '$$') }}
     volumes:

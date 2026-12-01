@@ -4,6 +4,8 @@ What changed and why, including reverts. Dates are absolute.
 
 ## 2026-12-01
 
+- **An icon for fleet alerts.** `notify_relay_icon_url` (empty by default) is sent to Supernotify as `extra_data.icon_url`. If Home Assistant rejects a call carrying it, the relay sends the alert without it.
+
 - **Shorter alerts.** An update notice now says how many changes were applied and in which roles (three, then a count), not the task names. A failed run sends the failing task and the first 160 characters of its error. A rollback alert says what was wrong and whether the service is running again, without log lines; its title says "change failed" when there was nothing to roll back to. The full text stays in the host's logs.
 
 - **Safe apply is a core rule (decision 34).** A new test fails when a role writes configuration and manages a service without `safe_apply` and is not listed; 25 roles are listed as still to convert.
