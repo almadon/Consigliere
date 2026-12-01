@@ -225,3 +225,7 @@ Numbered, never reused. A reversed decision gets a new entry that supersedes the
 **Still open.** Supernotify's version requirements (v2.14 is reported to need a recent Home Assistant and Python 3.13, **VERIFY**).
 
 **Until it is wired** the current Apprise-based `fleet-notify` stays in the code. **Revisit if** a missed alert during a Home Assistant outage costs something; an optional second path that a fleet can point anywhere would be the thing to add.
+
+## 32. Proposed: sigcli and sigtui, with shared code in the framework
+
+**Proposed 2026-12-01, not yet built** ([sigcli.md](sigcli.md)). **Chosen.** One library with a command line (`sigcli`) and a terminal interface (`sigtui`), living in this framework. Helper scripts move here over time; a fleet repo keeps only its values, and the template only starting files. Fleet repos do not merge from the template. **Why.** The scripts are copied into every fleet repo and the copies drift, and others should get fixes by updating the framework. **Cost.** The framework gains an admin tool and its dependencies, and the move needs a period of thin wrappers. **Rejected.** Syncing or merging the template into fleet repos: a fleet's `main` is deployed to hosts, so that would carry outside changes toward them. **Revisit if** the tools need to work without a framework checkout.

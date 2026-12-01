@@ -9,6 +9,7 @@
 | [decisions.md](decisions.md) | Numbered decisions |
 | [STATE.md](STATE.md) | What is true right now |
 | [cli-reference.md](cli-reference.md) | `bootstrap.sh`, `reconcile.sh`, variables |
+| [sigcli.md](sigcli.md) | Proposed design for the `sigcli` and `sigtui` admin tools |
 | [platforms.md](platforms.md) | Supported platforms and architectures |
 | [proxmox-host.md](proxmox-host.md) | Adding a Proxmox VE host |
 | [coordination-server.md](coordination-server.md) | Self-hosting Tailscale's coordination server |
