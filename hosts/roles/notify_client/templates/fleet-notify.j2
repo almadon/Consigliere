@@ -1,21 +1,112 @@
 #!/usr/bin/env bash
 # Managed by Ansible (hosts/roles/notify_client).
 # fleet-notify "<title>" ["<body>"]     (body is read from stdin if omitted)
+# fleet-notify --flush                  send what is waiting (a timer runs this)
 # Sends to the fleet's notification relay, which hands it to Home Assistant. FLEET_NOTIFY_TAG sets the urgency (default: alert).
-# Exits non-zero, with the reason, when the alert was not accepted. There is no second delivery path.
+# Exits non-zero, with the reason, when the alert was not accepted now. It is then kept and retried; there is no second delivery path.
 set -u
+cfg="${FLEET_NOTIFY_CONFIG:-/etc/fleet-notify.json}"
+spool="${FLEET_NOTIFY_SPOOL:-/var/spool/fleet-notify}"
+max_waiting="${FLEET_NOTIFY_MAX_WAITING:-50}"
+max_age="${FLEET_NOTIFY_MAX_AGE_SECS:-86400}"
+endpoint="$(sed -n 's/.*"endpoint": *"\([^"]*\)".*/\1/p' "$cfg" 2>/dev/null)"
+key="$(sed -n 's/.*"key": *"\([^"]*\)".*/\1/p' "$cfg" 2>/dev/null)"
+
+# Where an operator looks: stderr (the caller's log) and the system log.
+say() {
+  echo "fleet-notify: $1" >&2
+  command -v logger >/dev/null 2>&1 && logger -t fleet-notify -p user.err -- "$1" 2>/dev/null
+  return 0
+}
+
+# send <tag> <title> <body>: sets $reason and $permanent. Returns 0 only when the relay says Home Assistant accepted it.
+send() {
+  local out code
+  permanent=0
+  if [ -z "$endpoint" ] || [ -z "$key" ]; then reason="$cfg is missing or incomplete"; return 1; fi
+  # The key goes in through a curl config read from a pipe, not on the command line (which any user can see in the process list).
+  out="$(curl -sS -m 25 -w '\n%{http_code}' -K <(printf 'header = "X-Notify-Key: %s"\n' "$key") -X POST "$endpoint/notify" \
+    --data-urlencode "tag=$1" --data-urlencode "host={{ inventory_hostname }}" \
+    --data-urlencode "title=[{{ notify_client_title_prefix }}] $2" --data-urlencode "body=$3" 2>&1)"
+  code="${out##*$'\n'}"
+  reason="${out%$'\n'*}"
+  [ "$code" = 200 ] && return 0
+  # The relay refuses these for the content itself, so sending them again cannot work.
+  case "$code" in 400 | 411 | 413) permanent=1 ;; esac
+  return 1
+}
+
+waiting() { find "$spool" -mindepth 1 -maxdepth 1 -type d -name 'm.*' 2>/dev/null | sort; }
+
+# keep <tag> <title> <body>: save an alert for the timer. Sets $kept to what happened.
+keep() {
+  local entry tmp count oldest
+  if ! (umask 077 && mkdir -p "$spool") 2>/dev/null; then kept="it could NOT be saved for a retry"; return 1; fi
+  for entry in $(waiting); do
+    if [ "$(cat "$entry/title" 2>/dev/null)" = "$2" ] && [ "$(cat "$entry/body" 2>/dev/null)" = "$3" ]; then
+      kept="the same alert is already waiting for a retry"; return 0
+    fi
+  done
+  count="$(waiting | wc -l | tr -d ' ')"
+  while [ "$count" -ge "$max_waiting" ]; do
+    oldest="$(waiting | head -n 1)"
+    say "ALERT DROPPED (more than $max_waiting waiting): $(cat "$oldest/title" 2>/dev/null)"
+    rm -rf "$oldest"
+    count=$((count - 1))
+  done
+  tmp="$(umask 077 && mktemp -d "$spool/tmp.XXXXXX" 2>/dev/null)" || { kept="it could NOT be saved for a retry"; return 1; }
+  if printf '%s' "$1" >"$tmp/tag" && printf '%s' "$2" >"$tmp/title" && printf '%s' "$3" >"$tmp/body" &&
+     date +%s >"$tmp/queued" && date -u '+%b %e %H:%M UTC' >"$tmp/queued_text" &&
+     mv "$tmp" "$spool/m.$(date +%s).${tmp##*.}"; then
+    kept="saved, will be retried"; return 0
+  fi
+  rm -rf "$tmp"; kept="it could NOT be saved for a retry"; return 1
+}
+
+flush() {
+  local entry title now queued lock="$spool/lock"
+  [ -d "$spool" ] || return 0
+  if ! mkdir "$lock" 2>/dev/null; then
+    # A lock left by a run that was killed is cleared after 10 minutes.
+    [ -n "$(find "$lock" -maxdepth 0 -mmin +10 2>/dev/null)" ] || return 0
+    rmdir "$lock" 2>/dev/null; mkdir "$lock" 2>/dev/null || return 0
+  fi
+  trap 'rmdir "$spool/lock" 2>/dev/null' EXIT
+  now="$(date +%s)"
+  for entry in $(waiting); do
+    title="$(cat "$entry/title" 2>/dev/null)"
+    queued="$(cat "$entry/queued" 2>/dev/null)"
+    if [ $((now - ${queued:-0})) -gt "$max_age" ]; then
+      say "ALERT DROPPED (could not be sent for over $((max_age / 3600)) hours): $title"
+      rm -rf "$entry"
+    elif send "$(cat "$entry/tag")" "$title (delayed, from $(cat "$entry/queued_text"))" "$(cat "$entry/body")"; then
+      say "delayed alert sent: $title"
+      rm -rf "$entry"
+    elif [ "$permanent" = 1 ]; then
+      say "ALERT DROPPED (the relay refuses it: $reason): $title"
+      rm -rf "$entry"
+    else
+      break # the relay or Home Assistant is still unavailable: try again at the next run
+    fi
+  done
+  return 0
+}
+
+if [ "${1:-}" = --flush ]; then
+  flush
+  exit 0
+fi
+
 title="${1:-notification}"
 body="${2:-}"
 [ -n "$body" ] || { [ -t 0 ] || body="$(cat)"; }
 [ -n "$body" ] || body="(no details)"
-cfg="${FLEET_NOTIFY_CONFIG:-/etc/fleet-notify.json}"
-endpoint="$(sed -n 's/.*"endpoint": *"\([^"]*\)".*/\1/p' "$cfg" 2>/dev/null)"
-key="$(sed -n 's/.*"key": *"\([^"]*\)".*/\1/p' "$cfg" 2>/dev/null)"
-[ -n "$endpoint" ] && [ -n "$key" ] || { echo "fleet-notify: $cfg is missing or incomplete" >&2; exit 1; }
-# The key goes in through a curl config read from a pipe, not on the command line (which any user can see in the process list).
-if ! out="$(curl -sS -m 25 --fail-with-body -K <(printf 'header = "X-Notify-Key: %s"\n' "$key") -X POST "$endpoint/notify" \
-  --data-urlencode "tag=${FLEET_NOTIFY_TAG:-alert}" --data-urlencode "host={{ inventory_hostname }}" \
-  --data-urlencode "title=[{{ notify_client_title_prefix }}] $title" --data-urlencode "body=$body" 2>&1)"; then
-  echo "fleet-notify: not delivered: $out" >&2
-  exit 1
+tag="${FLEET_NOTIFY_TAG:-alert}"
+send "$tag" "$title" "$body" && exit 0
+if [ "$permanent" = 1 ]; then
+  say "ALERT NOT SENT: $title: not delivered: $reason (not retried: the relay refuses its content)"
+else
+  keep "$tag" "$title" "$body"
+  say "ALERT NOT SENT: $title: not delivered: $reason ($kept)"
 fi
+exit 1

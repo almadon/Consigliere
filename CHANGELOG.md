@@ -4,6 +4,9 @@ What changed and why, including reverts. Dates are absolute.
 
 ## 2026-12-01
 
+- **Safe apply is a core rule (decision 34).** A new test fails when a role writes configuration and manages a service without `safe_apply` and is not listed; 25 roles are listed as still to convert.
+- **An unsent alert is no longer silent.** `safe_apply` says `ALERT NOT SENT` when a rollback alert cannot go out. `fleet-notify` (the relay client) keeps unsent alerts and retries them every five minutes for a day; each sending host gets a `fleet-notify-retry` timer on its next run. `sigcli health` warns about waiting alerts.
+
 - **`sigcli`, read-only (decision 33).** New `cli/`: `doctor`, `check`, `health`, host, route and secret lists. It changes nothing in a fleet repo or on a host. `sigcli` alone prints the usage, which says what is not built yet, including `sigtui`.
 
 - **Static sites pick up config changes.** `traefik-static` mounts its nginx configuration as a single file. Ansible replaces the file when it writes it, so the running container kept the old copy: a host name added to an existing site was in the file on the host but not in the container, and answered 404 until something else recreated it. The service now carries a label with the configuration's checksum, so compose recreates it when the content changes. Each host with static sites recreates `traefik-static` once on its next run, which interrupts those sites briefly. Other roles that mount a single configuration file have not been checked for the same problem.

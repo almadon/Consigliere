@@ -175,19 +175,37 @@
       changed_when: false
       failed_when: false
 
-    - name: Tell someone, when a notifier is installed (fleet-notify)
+    # A rollback nobody hears about is only half done, so a missing or failing notifier is recorded, never ignored.
+    - name: Tell someone (fleet-notify)
       ansible.builtin.command:
         argv:
           - sh
           - -c
-          - 'command -v fleet-notify >/dev/null 2>&1 || exit 0; FLEET_NOTIFY_TAG=alert exec fleet-notify "$1" "$2"'
+          - >-
+            command -v fleet-notify >/dev/null 2>&1 || { echo "fleet-notify is not installed on this host" >&2; exit 127; };
+            FLEET_NOTIFY_TAG=alert exec fleet-notify "$1" "$2"
           - sh
           - "{{ safe_apply_name }}: change rolled back"
           - "{{ safe_apply_verdict | truncate(800) }}"
+      register: safe_apply_alert
       changed_when: false
       failed_when: false
       when: safe_apply_notify | bool
 
+    - name: Say so when the alert did not go out
+      ansible.builtin.set_fact:
+        # Always set, so a note from an earlier use of this role in the same play cannot carry over.
+        safe_apply_alert_note: >-
+          {{ ('ALERT NOT SENT (' ~ ((safe_apply_alert.stderr | default('') | trim | default('no reason given', true)) | replace('\n', ' | ') | truncate(300)) ~ ').')
+             if (safe_apply_notify | bool and (safe_apply_alert.rc | default(1)) != 0) else '' }}
+
+    - name: Record the unsent alert in the journal
+      ansible.builtin.command:
+        argv: [logger, -t, fleet-safe-apply, -p, user.err, "{{ safe_apply_name }}: {{ safe_apply_alert_note }}"]
+      changed_when: false
+      failed_when: false
+      when: safe_apply_alert_note | length > 0
+
     - name: Fail the run (a rollback is never reported as a success)
       ansible.builtin.fail:
-        msg: "{{ safe_apply_verdict }}"
+        msg: "{{ (safe_apply_alert_note ~ ' ') if safe_apply_alert_note | length > 0 else '' }}{{ safe_apply_verdict }}"
