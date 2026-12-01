@@ -125,9 +125,11 @@
           127.0.0.1 in their compose file, or open the port with an fw: tag.{{ ' The docker guard blocks them from the internet.' if _firewall_guard_ok | bool else ' The docker guard is NOT active here, so they ARE reachable.' }}
       when: (_firewall_exposed | from_json | length) > 0
 
-    - name: Tell Apprise
+    - name: Tell the admin
       ansible.builtin.shell: >-
         command -v fleet-notify >/dev/null 2>&1 && fleet-notify "exposed ports on {{ inventory_hostname }}"
         "{{ _firewall_exposed | from_json | join(', ') }}" || true
       changed_when: false
-      when: (_firewall_exposed | from_json | length) > 0
+      when:
+        - (_firewall_exposed | from_json | length) > 0
+        - firewall_exposed_alert | bool
