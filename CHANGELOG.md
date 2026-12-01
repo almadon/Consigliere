@@ -4,6 +4,8 @@ What changed and why, including reverts. Dates are absolute.
 
 ## 2026-12-01
 
+- **Only failures are sent.** The notes after a successful run with changes and after a recovery are now off (`RECONCILE_NOTIFY_CHANGES=1`, `RECONCILE_NOTIFY_RECOVERY=1` turn them on), as are the success notes of the apt and compose update jobs and the exposure watch's "cleared" note (a role variable each). `fleet-notify` cuts every message body to 300 characters, and the apt and restic failure messages carry the last 3 lines of their log.
+
 - **An icon for fleet alerts.** `notify_relay_icon_url` (empty by default) is sent to Supernotify as `extra_data.icon_url`. If Home Assistant rejects a call carrying it, the relay sends the alert without it.
 
 - **Shorter alerts.** An update notice now says how many changes were applied and in which roles (three, then a count), not the task names. A failed run sends the failing task and the first 160 characters of its error. A rollback alert says what was wrong and whether the service is running again, without log lines; its title says "change failed" when there was nothing to roll back to. The full text stays in the host's logs.

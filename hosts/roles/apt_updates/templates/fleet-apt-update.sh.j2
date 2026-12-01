@@ -14,7 +14,7 @@ export DEBIAN_FRONTEND=noninteractive
 log="$(mktemp)"; trap 'rm -f "$log"' EXIT
 
 if ! apt-get update >"$log" 2>&1; then
-  notify "apt update FAILED" "$(tail -n 15 "$log")"; exit 1
+  notify "apt update FAILED" "$(tail -n 3 "$log")"; exit 1
 fi
 n="$(apt-get -s upgrade 2>/dev/null | grep -c '^Inst ')"
 if [ "$n" -eq 0 ]; then
@@ -24,15 +24,21 @@ if [ "$n" -eq 0 ]; then
   echo "nothing to upgrade"; exit 0
 fi
 if ! apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade >>"$log" 2>&1; then
-  notify "apt upgrade FAILED ($n pending)" "$(tail -n 20 "$log")"; exit 1
+  notify "apt upgrade FAILED ($n pending)" "$(tail -n 3 "$log")"; exit 1
 fi
 msg="$n package(s) upgraded."
 if [ -f /var/run/reboot-required ]; then
   msg="$msg REBOOT REQUIRED ($(tr '\n' ' ' </var/run/reboot-required.pkgs 2>/dev/null))."
 {% if apt_updates_autoreboot %}
+{% if apt_updates_notify_success %}
   notify "apt upgrade ok, rebooting in 1 minute" "$msg"
+{% endif %}
   systemd-run --on-active=1min systemctl reboot
   exit 0
 {% endif %}
 fi
+{% if apt_updates_notify_success %}
 notify "apt upgrade ok" "$msg"
+{% else %}
+echo "$msg"
+{% endif %}

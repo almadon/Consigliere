@@ -8,3 +8,5 @@ apt_updates_randomized_delay: 30min
 apt_updates_autoreboot: false
 # Also send a note when there was nothing to upgrade.
 apt_updates_notify_when_idle: false
+# Only failures are sent. true: also say when an upgrade succeeded (and that a reboot follows).
+apt_updates_notify_success: false
