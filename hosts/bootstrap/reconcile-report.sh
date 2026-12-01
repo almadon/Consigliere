@@ -2,10 +2,12 @@
 # Reports the outcome of a reconcile run: as a syslog line when RECONCILE_SYSLOG is set (hosts with no journal, i.e. Unraid), and through fleet-notify (the apprise role), when it is installed. Sourced by
 # reconcile.sh; every function is best-effort and never changes the run's exit status.
 #
-#   FAILED run     -> a notification (tag alert) naming the failing task. The same failure is reported again only after
-#                     RECONCILE_NOTIFY_REPEAT_SECS (default 6 hours).
+# Messages are short on purpose: they are read on a phone. The full output stays in the run's log on the host.
+#
+#   FAILED run     -> a notification (tag alert): the failing task and the start of its error. The same failure is reported
+#                     again only after RECONCILE_NOTIFY_REPEAT_SECS (default 6 hours).
 #   run that fixes a reported failure -> "recovered" (tag info)
-#   applied run that changed something -> the changed task names (tag info); RECONCILE_NOTIFY_CHANGES=0 turns this off
+#   applied run that changed something -> how many changes and in which roles (tag info); RECONCILE_NOTIFY_CHANGES=0 turns this off
 #
 # Needs: RUN_LOG (the run's captured output), RECONCILE_MODE, and a state directory (RECONCILE_STATE_DIR, default WORKDIR).
 
@@ -47,6 +49,30 @@ syslog_recap() {  # syslog_recap <exit status>
     "<$sev>$(date '+%b %e %H:%M:%S') $host fleet-reconcile: $line" >/dev/null 2>&1 || true
 }
 
+# The failure in one line: "<task>: <the start of its error>", from the lines report_run picks out of the log.
+_short_failure() {  # _short_failure <detail lines>
+  local task msg
+  task="$(printf '%s\n' "$1" | sed -n 's/^TASK \[\(.*\)\][ *]*$/\1/p' | head -n 1)"
+  msg="$(printf '%s\n' "$1" | grep -m 1 -E 'fatal:|FAILED!|^ERROR' || true)"
+  case "$msg" in
+    *'"msg": "'*) msg="${msg#*\"msg\": \"}"; msg="${msg%%\", \"*}"; msg="${msg%\"\}}" ;;
+  esac
+  [ -n "$msg" ] || msg="$(printf '%s\n' "$1" | head -n 1)"
+  [ "${#msg}" -le 160 ] || msg="${msg:0:157}..."
+  printf '%s%s' "${task:+$task: }" "$msg"
+}
+
+# The roles named in a list of task names ("role : task"), at most three, then how many more.
+_changed_areas() {  # _changed_areas <task names, one per line>
+  printf '%s\n' "$1" | awk '
+    NF { n = index($0, " : "); area = n ? substr($0, 1, n - 1) : $0
+         if (area ~ /^(safe_apply|platform|load_secrets)$/) { helper[area] = 1; next }
+         if (!(area in seen)) { seen[area] = 1; list[++count] = area } }
+    END { if (!count) for (a in helper) list[++count] = a
+          out = list[1]; for (i = 2; i <= count && i <= 3; i++) out = out ", " list[i]
+          if (count > 3) out = out " and " count - 3 " more"; print out }'
+}
+
 report_run() {  # report_run <exit status>
   local rc="$1" log="${RUN_LOG:-}" state="${RECONCILE_STATE_DIR:-${WORKDIR:-/tmp}}/notify-state"
   syslog_recap "$rc" || true
@@ -61,20 +87,20 @@ report_run() {  # report_run <exit status>
       { [ -f "$log" ] && awk '/^TASK \[/{t=$0} /fatal:|FAILED!/{print t; print $0; exit} /^ERROR/{e=$0} END{if(e!="")print e}' "$log"; } 2>/dev/null |
         sed 's/\x1b\[[0-9;]*m//g' | head -4
     )"
-    [ -n "$detail" ] || detail="exit status $rc (see: journalctl -u fleet-reconcile)"
+    [ -n "$detail" ] || detail="exit status $rc (see the run log on the host)"
     sig="$(printf '%s' "$detail" | sha256sum | cut -c1-16)"
     prev_sig=""; prev_ts=0
     [ -f "$state" ] && read -r prev_sig prev_ts <"$state" 2>/dev/null || true
     if [ "$sig" = "$prev_sig" ] && [ $((now - ${prev_ts:-0})) -lt "${RECONCILE_NOTIFY_REPEAT_SECS:-21600}" ]; then
       return 0
     fi
-    _notify alert "reconcile FAILED" "$detail"
+    _notify alert "update FAILED" "$(_short_failure "$detail")"
     printf '%s %s\n' "$sig" "$now" >"$state" 2>/dev/null || true
     return 0
   fi
   if [ -f "$state" ]; then
     rm -f "$state"
-    _notify info "reconcile recovered" "The last run succeeded."
+    _notify info "update recovered" "The last run succeeded."
   fi
   [ "${RECONCILE_NOTIFY_CHANGES:-1}" = 1 ] || return 0
   [ "${RECONCILE_MODE:-apply}" = apply ] || return 0
@@ -82,8 +108,8 @@ report_run() {  # report_run <exit status>
   changed="$(sed -n 's/.*changed=\([0-9][0-9]*\).*/\1/p' "$log" | tail -1)"
   if [ "${changed:-0}" -gt 0 ]; then
     names="$(awk '/^==> Applying/{f=1} f&&/^TASK \[/{t=$0} f&&/^changed: /{print t}' "$log" |
-      sed 's/\x1b\[[0-9;]*m//g; s/^TASK \[//; s/\][ *]*$//' | sort -u | head -8 | paste -sd';' - | sed 's/;/; /g')"
-    _notify info "reconcile applied $changed change(s)" "${names:-(see journalctl -u fleet-reconcile)}"
+      sed 's/\x1b\[[0-9;]*m//g; s/^TASK \[//; s/\][ *]*$//' | sort -u)"
+    _notify info "$changed change(s) applied" "$([ -n "$names" ] && _changed_areas "$names" || echo "see the run log on the host")"
   fi
   return 0
 }

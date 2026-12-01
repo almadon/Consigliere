@@ -185,8 +185,12 @@
             command -v fleet-notify >/dev/null 2>&1 || { echo "fleet-notify is not installed on this host" >&2; exit 127; };
             FLEET_NOTIFY_TAG=alert exec fleet-notify "$1" "$2"
           - sh
-          - "{{ safe_apply_name }}: change rolled back"
-          - "{{ safe_apply_verdict | truncate(800) }}"
+          - "{{ safe_apply_name }}: {{ 'change rolled back' if safe_apply_before_ok | default(false) | bool else 'change failed' }}"
+          # Short, to be read on a phone. The full verdict, with log lines, is in the journal and the run's failure.
+          - >-
+            {{ safe_apply_error | trim | truncate(120) }}.
+            {{ ('Rolled back; running again.' if safe_apply_ok | default(false) | bool else 'Rolled back, but STILL not healthy.')
+               if safe_apply_before_ok | default(false) | bool else 'Nothing to roll back to.' }}
       register: safe_apply_alert
       changed_when: false
       failed_when: false

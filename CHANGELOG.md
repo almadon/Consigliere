@@ -4,6 +4,8 @@ What changed and why, including reverts. Dates are absolute.
 
 ## 2026-12-01
 
+- **Shorter alerts.** An update notice now says how many changes were applied and in which roles (three, then a count), not the task names. A failed run sends the failing task and the first 160 characters of its error. A rollback alert says what was wrong and whether the service is running again, without log lines; its title says "change failed" when there was nothing to roll back to. The full text stays in the host's logs.
+
 - **Safe apply is a core rule (decision 34).** A new test fails when a role writes configuration and manages a service without `safe_apply` and is not listed; 25 roles are listed as still to convert.
 - **An unsent alert is no longer silent.** `safe_apply` says `ALERT NOT SENT` when a rollback alert cannot go out. `fleet-notify` (the relay client) keeps unsent alerts and retries them every five minutes for a day; each sending host gets a `fleet-notify-retry` timer on its next run. `sigcli health` warns about waiting alerts.
 
