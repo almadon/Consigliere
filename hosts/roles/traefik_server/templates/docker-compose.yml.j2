@@ -39,6 +39,10 @@ services:
       - no-new-privileges:true
     tmpfs:
       - /tmp
+    # The configuration is a single mounted file, and Ansible replaces that file when it changes, so a running container
+    # would keep reading the old one. This label changes with the content, which makes compose recreate the container.
+    labels:
+      consigliere.static-config-sha256: "{{ lookup('ansible.builtin.template', 'static-sites.conf.j2') | hash('sha256') }}"
     volumes:
       - {{ traefik_server_dir }}/static-sites.conf:/etc/nginx/conf.d/default.conf:ro
 {% for st in traefik_server_static_sites %}
