@@ -10,6 +10,8 @@ Fleet alerts through Home Assistant's [Supernotify](https://supernotify.rhizomat
 
 **There is no second delivery path.** If Home Assistant or the relay is down, the alert is not delivered then. `fleet-notify` exits non-zero, logs `ALERT NOT SENT` with the reason, keeps the alert, and a timer (`fleet-notify-retry`, every five minutes) sends it when it can, with its original time in the title. An alert is dropped, with a log line, after 24 hours, when more than 50 are waiting (oldest first), or when the relay refuses its content. The same alert is not queued twice. A retry can arrive twice or out of order. `sigcli health` shows how many are waiting. Watch the hosts, the relay and Home Assistant from something outside them.
 
+**What is sent.** Only things that went wrong: failed or rolled-back changes, security findings, failed jobs. Success, recovery and "cleared" notes are off unless asked for. `fleet-notify` cuts any message body to 300 characters.
+
 ## An icon for fleet alerts
 
 Set `notify_relay_icon_url` to give fleet alerts their own image, without changing your other Home Assistant notifications. For a file of your own, put it in Home Assistant's `config/www/` folder and use `/local/<name>.png` (if `www` did not exist, restart Home Assistant once). Home Assistant serves that folder without a sign-in, so put nothing private there. On iOS the image appears as the sender's picture; the app's own icon stays. If Home Assistant rejects a call that carries the icon, the relay sends the alert again without it and says so in its log. **VERIFY** on your phone: an accepted call does not show that the image appears.

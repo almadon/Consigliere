@@ -184,9 +184,18 @@ class RelayTest(unittest.TestCase):
 
     @needs_client_tools
     def test_content_the_relay_refuses_is_not_retried(self):
-        r = self.notify("a", "x" * 20000)
+        r = self.notify("a", "x" * 20000, extra={"FLEET_NOTIFY_MAX_BODY": "30000"})
         self.assertIn("not retried", r.stderr)
         self.assertEqual(self.waiting(), [])
+
+    @needs_client_tools
+    def test_every_message_is_cut_to_phone_length(self):
+        self.assertEqual(self.notify("a", "x" * 5000).returncode, 0)
+        self.assertEqual(FakeHomeAssistant.calls[-1][2]["message"], "x" * 300 + "...")
+        self.notify("a", "\n".join(f"line {i}" for i in range(500)))
+        self.assertLessEqual(len(FakeHomeAssistant.calls[-1][2]["message"]), 303)
+        self.notify("a", "short\nbody")
+        self.assertEqual(FakeHomeAssistant.calls[-1][2]["message"], "short\nbody")
 
     def test_refuses_to_start_without_a_real_key(self):
         with self.assertRaises(SystemExit):

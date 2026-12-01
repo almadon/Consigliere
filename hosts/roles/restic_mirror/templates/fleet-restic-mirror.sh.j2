@@ -40,6 +40,6 @@ else
     hint="{{ restic_mirror_source }}'s SSH host key is not the one on record{% if restic_mirror_source_host_keys | length > 0 %} (restic_mirror_source_host_keys in the fleet){% endif %}. If {{ restic_mirror_source }} was rebuilt or its keys regenerated, read the new key on {{ restic_mirror_source }} itself (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub), confirm it is the one you expect, and update the fleet. "
     echo "$hint" >&2
   fi
-  notify "restic mirror FAILED" "{{ inventory_hostname }} <- {{ restic_mirror_source }}: ${hint}$(tail -n 15 "$log")"
+  notify "restic mirror FAILED" "{{ inventory_hostname }} <- {{ restic_mirror_source }}: ${hint}$(tail -n 3 "$log")"
   cat "$log" >&2; exit 1
 fi

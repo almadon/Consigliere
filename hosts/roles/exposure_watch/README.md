@@ -21,7 +21,7 @@ than 200 ports open on one address), retries five times slower, re-probes whatev
 "nothing open". A target may set its own `max_rate`, `tcp_ports` and `host_timeout`: a provider that throttles scans (Empros's answers every SYN once a sweep is fast, and drops replies at any rate) gets `tcp_ports: top1000` and a low rate, and Shodan covers the long tail.
 
 Findings: an open port that is not declared (`alert`), a known vulnerability on an address (`alert`), a declared port that is closed (`warn`), a port
-Shodan lists that the scan did not see (`info`). New alerts and warnings are sent once through `fleet-notify` (Pushover/Apprise), repeated weekly while
+Shodan lists that the scan did not see (`info`). New alerts and warnings are sent once through `fleet-notify` (a note when one clears only with `exposure_watch_notify_cleared`), repeated weekly while
 they persist, and a note is sent when they clear. Every scan and finding is a JSON line in the journal (so Loki); the last result is
 `/var/lib/fleet-exposure-watch/last-report.json`.
 

@@ -9,6 +9,7 @@ cfg="${FLEET_NOTIFY_CONFIG:-/etc/fleet-notify.json}"
 spool="${FLEET_NOTIFY_SPOOL:-/var/spool/fleet-notify}"
 max_waiting="${FLEET_NOTIFY_MAX_WAITING:-50}"
 max_age="${FLEET_NOTIFY_MAX_AGE_SECS:-86400}"
+max_body="${FLEET_NOTIFY_MAX_BODY:-300}"
 endpoint="$(sed -n 's/.*"endpoint": *"\([^"]*\)".*/\1/p' "$cfg" 2>/dev/null)"
 key="$(sed -n 's/.*"key": *"\([^"]*\)".*/\1/p' "$cfg" 2>/dev/null)"
 
@@ -101,6 +102,8 @@ title="${1:-notification}"
 body="${2:-}"
 [ -n "$body" ] || { [ -t 0 ] || body="$(cat)"; }
 [ -n "$body" ] || body="(no details)"
+# Whatever the caller sends, a phone gets a short message. The caller keeps the full text in its own log.
+if [ "$(printf '%s' "$body" | wc -c)" -gt "$max_body" ]; then body="$(printf '%s' "$body" | cut -c1-"$max_body" | head -c "$max_body")..."; fi
 tag="${FLEET_NOTIFY_TAG:-alert}"
 send "$tag" "$title" "$body" && exit 0
 if [ "$permanent" = 1 ]; then

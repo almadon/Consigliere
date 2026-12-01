@@ -19,7 +19,7 @@ class Report(unittest.TestCase):
                 fh.write(f"#!/bin/sh\n{body}\n")
             os.chmod(path, 0o755)
 
-    def report(self, log, rc):
+    def report(self, log, rc, more=True):
         logfile, sent = os.path.join(self.tmp, "run.log"), os.path.join(self.tmp, "sent")
         with open(logfile, "w") as fh:
             fh.write(log)
@@ -27,6 +27,10 @@ class Report(unittest.TestCase):
             os.remove(sent)
         env = dict(os.environ, PATH=self.tmp + os.pathsep + os.environ["PATH"], SENT=sent, RUN_LOG=logfile, RECONCILE_STATE_DIR=self.tmp,
                    RECONCILE_MODE="apply")
+        for name in ("RECONCILE_NOTIFY_CHANGES", "RECONCILE_NOTIFY_RECOVERY"):
+            env.pop(name, None)
+            if more:                       # most tests ask for the optional notes, to see what they say
+                env[name] = "1"
         r = subprocess.run(["bash", "-c", f'set -u; . "{SCRIPT}"; report_run {rc}'], env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         if not os.path.exists(sent):
@@ -68,6 +72,15 @@ class Report(unittest.TestCase):
         self.assertEqual(self.report(log, 2), [], "the same failure is not repeated at once")
         self.assertEqual(self.report("==> Applying\nweb1 : ok=1 changed=0 unreachable=0 failed=0\n", 0),
                          ["info|update recovered|The last run succeeded."])
+
+    def test_by_default_only_failures_are_sent(self):
+        self.assertEqual(self.report(self.applied(["alpha : x"]), 0, more=False), [])
+        failed = self.report("ERROR: the pre-check failed; not applying\n", 1, more=False)
+        self.assertEqual(len(failed), 1)
+        self.assertTrue(failed[0].startswith("alert|update FAILED|"))
+        self.assertEqual(self.report(self.applied(["alpha : x"]), 0, more=False), [], "no recovery or change note")
+        again = self.report("ERROR: the pre-check failed; not applying\n", 1, more=False)
+        self.assertEqual(len(again), 1, "a failure after a recovery is new and is sent")
 
     def test_error_without_a_task(self):
         sent = self.report("ERROR: the pre-check failed; not applying\n", 1)

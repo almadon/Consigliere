@@ -44,7 +44,11 @@ if [ "{% raw %}${#failed[@]}{% endraw %}" -gt 0 ]; then
   exit 1
 fi
 if [ "{% raw %}${#updated[@]}{% endraw %}" -gt 0 ]; then
+{% if compose_updates_notify_success %}
   notify "docker compose updated: ${updated[*]}" "Pulled new images and recreated: ${updated[*]}"
+{% else %}
+  echo "updated: ${updated[*]}"
+{% endif %}
 {% if compose_updates_notify_when_idle %}
 else
   notify "docker compose: no new images" "All projects are current."
