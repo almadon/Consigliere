@@ -26,7 +26,7 @@ def serve(handler):
 
 
 class FakeHomeAssistant(BaseHTTPRequestHandler):
-    status, calls = 200, []
+    status, calls, reject_extra = 200, [], None
 
     def log_message(self, *args):
         pass
@@ -34,7 +34,8 @@ class FakeHomeAssistant(BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers["Content-Length"]))
         FakeHomeAssistant.calls.append((self.path, self.headers.get("Authorization"), json.loads(body)))
-        self.send_response(FakeHomeAssistant.status)
+        rejected = FakeHomeAssistant.reject_extra and b'"extra_data"' in body
+        self.send_response(FakeHomeAssistant.reject_extra if rejected else FakeHomeAssistant.status)
         self.send_header("Content-Length", "0")
         self.end_headers()
 
@@ -103,6 +104,33 @@ class RelayTest(unittest.TestCase):
         self.assertIn("wrong or missing key", self.notify("a", "b", key="x" * 32).stderr)
         self.assertEqual(FakeHomeAssistant.calls, [])
         self.assertNotEqual(self.notify("a", "b", endpoint="http://127.0.0.1:1").returncode, 0)
+
+    def test_icon_is_sent_only_when_set(self):
+        self.assertNotIn("extra_data", relay.payload(self.settings, "t", "b", "alert"))
+        with_icon = dict(self.settings, icon_url="/local/x.png")
+        data = relay.payload(with_icon, "t", "b", "alert")
+        self.assertEqual(data["extra_data"], {"icon_url": "/local/x.png"})
+        self.assertEqual(relay.deliver(with_icon, data), (True, "accepted"))
+        self.assertEqual(FakeHomeAssistant.calls[-1][2]["extra_data"], {"icon_url": "/local/x.png"})
+        env = {"RELAY_HA_URL": "http://x", "RELAY_HA_TOKEN": "t", "RELAY_KEY": KEY, "RELAY_TARGETS": '["person.a"]'}
+        self.assertEqual(relay.settings(env)["icon_url"], "")
+        self.assertEqual(relay.settings(dict(env, RELAY_ICON_URL=" /local/x.png "))["icon_url"], "/local/x.png")
+
+    def test_a_rejected_icon_never_costs_the_alert(self):
+        for status in (400, 500):
+            FakeHomeAssistant.calls, FakeHomeAssistant.reject_extra = [], status
+            self.addCleanup(setattr, FakeHomeAssistant, "reject_extra", None)
+            s = dict(self.settings, icon_url="/local/x.png")
+            ok, why = relay.deliver(s, relay.payload(s, "t", "b", "alert"))
+            self.assertTrue(ok, why)
+            self.assertIn(f"accepted without the icon (Home Assistant refused the call (HTTP {status}) with it)", why)
+            self.assertEqual(["extra_data" in c[2] for c in FakeHomeAssistant.calls], [True, False])
+
+    def test_other_failures_are_not_sent_twice(self):
+        FakeHomeAssistant.status = 401
+        s = dict(self.settings, icon_url="/local/x.png")
+        self.assertFalse(relay.deliver(s, relay.payload(s, "t", "b", "alert"))[0])
+        self.assertEqual(len(FakeHomeAssistant.calls), 1)
 
     @needs_client_tools
     def test_unsent_alert_is_kept_and_sent_later(self):

@@ -27,6 +27,7 @@ def settings(env):
         "targets": json.loads(env.get("RELAY_TARGETS", "[]")),
         "priorities": json.loads(env.get("RELAY_PRIORITIES", '{"alert": "high", "info": "low"}')),
         "timeout": float(env.get("RELAY_HA_TIMEOUT", "15")),
+        "icon_url": env.get("RELAY_ICON_URL", "").strip(),
     }
     missing = [k for k in ("ha_url", "ha_token", "key", "targets") if not s[k]]
     if len(s["key"]) < 24:
@@ -40,21 +41,38 @@ def payload(s, title, body, tag):
     # An unknown tag is treated as an alert: too loud is a better mistake than silent.
     priority = s["priorities"].get(tag) or s["priorities"].get("alert", "high")
     # force_resend: a repeated alert is a new fact, not a duplicate to be dropped.
-    return {"title": title, "message": body, "target": s["targets"], "priority": priority, "force_resend": True}
+    data = {"title": title, "message": body, "target": s["targets"], "priority": priority, "force_resend": True}
+    if s.get("icon_url"):
+        # Supernotify passes extra_data on to the phone app, which shows the image with the notification.
+        data["extra_data"] = {"icon_url": s["icon_url"]}
+    return data
 
 
 def deliver(s, data):
-    """(ok, short reason). The reason never contains the token."""
+    """(ok, short reason). The reason never contains the token.
+
+    The icon is decoration and must never cost an alert: if Home Assistant rejects a call that carries it, the alert is
+    sent again without it.
+    """
+    ok, why, status = call(s, data)
+    if not ok and status in (400, 500) and "extra_data" in data:
+        ok, again, _ = call(s, {k: v for k, v in data.items() if k != "extra_data"})
+        why = f"accepted without the icon ({why} with it)" if ok else again
+    return ok, why
+
+
+def call(s, data):
+    """(ok, short reason, HTTP status or None)."""
     req = urllib.request.Request(f"{s['ha_url']}/api/services/{s['action']}", data=json.dumps(data).encode(),
                                  headers={"Content-Type": "application/json", "Authorization": f"Bearer {s['ha_token']}"})
     try:
         with urllib.request.urlopen(req, timeout=s["timeout"]) as r:
             r.read()
-        return True, "accepted"
+        return True, "accepted", 200
     except urllib.error.HTTPError as exc:
-        return False, f"Home Assistant refused the call (HTTP {exc.code})"
+        return False, f"Home Assistant refused the call (HTTP {exc.code})", exc.code
     except Exception as exc:  # unreachable, timed out, TLS
-        return False, f"Home Assistant could not be reached ({type(exc).__name__})"
+        return False, f"Home Assistant could not be reached ({type(exc).__name__})", None
 
 
 def handler(s):

@@ -14,5 +14,8 @@ notify_relay_targets: []
 notify_relay_action: supernotify/notify
 # fleet-notify's tag to a Supernotify priority. A tag that is not listed is sent at the alert priority.
 notify_relay_priorities: {alert: high, info: low}
+# An image shown with every fleet alert, as the phone app can load it: a public URL, or a file in Home Assistant's www folder written as
+# /local/<name>.png. Empty = no image. It is sent to Supernotify as extra_data.icon_url, so only fleet alerts carry it.
+notify_relay_icon_url: ""
 # Secrets: notify.relay holds notify_relay_ha_token (a long-lived token of a dedicated non-admin user);
 # notify.client holds notify_client_key (24 characters or more), which hosts and this relay share.

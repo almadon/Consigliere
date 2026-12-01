@@ -6,6 +6,10 @@ What changed and why, including reverts. Dates are absolute.
 
 - **Short README, docs on almadon.dev (decision 35).** The README is now a summary and an index grouped like [the documentation site](https://almadon.dev/consigliere/). What only the README held has moved: the overview, getting started (with secrets) and the role library have their own files in `docs/`, the managed and not-managed tables are in [ownership.md](docs/ownership.md#at-a-glance), and the thanks by role are in [credits.md](docs/credits.md). Links to the old README headings no longer land.
 
+- **An icon for fleet alerts.** `notify_relay_icon_url` (empty by default) is sent to Supernotify as `extra_data.icon_url`. If Home Assistant rejects a call carrying it, the relay sends the alert without it.
+
+- **Shorter alerts.** An update notice now says how many changes were applied and in which roles (three, then a count), not the task names. A failed run sends the failing task and the first 160 characters of its error. A rollback alert says what was wrong and whether the service is running again, without log lines; its title says "change failed" when there was nothing to roll back to. The full text stays in the host's logs.
+
 - **Safe apply is a core rule (decision 34).** A new test fails when a role writes configuration and manages a service without `safe_apply` and is not listed; 25 roles are listed as still to convert.
 - **An unsent alert is no longer silent.** `safe_apply` says `ALERT NOT SENT` when a rollback alert cannot go out. `fleet-notify` (the relay client) keeps unsent alerts and retries them every five minutes for a day; each sending host gets a `fleet-notify-retry` timer on its next run. `sigcli health` warns about waiting alerts.
 
