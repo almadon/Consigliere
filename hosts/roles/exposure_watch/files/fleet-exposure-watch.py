@@ -271,7 +271,8 @@ def main(argv):
         for fid in [k for k in state if k not in seen_ids and state[k]["target"] in scanned_names]:
             f = state.pop(fid)
             if f["finding"]["severity"] in ("alert", "warn") and f["last_alert"]:
-                notify(f"Exposure cleared: {f['target']} {f['ip']}", f"{f['finding']['kind']} {f['finding']['proto']}/{f['finding']['port']} is no longer reported")
+                if cfg.get("notify_cleared"):
+                    notify(f"Exposure cleared: {f['target']} {f['ip']}", f"{f['finding']['kind']} {f['finding']['proto']}/{f['finding']['port']} is no longer reported")
                 log("cleared", target=f["target"], ip=f["ip"], kind=f["finding"]["kind"], port=f["finding"]["port"])
         save_json(STATE, state)
         save_json(REPORT, report)

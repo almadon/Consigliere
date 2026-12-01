@@ -1,6 +1,7 @@
 {{ {
   '_comment': 'Managed by Ansible (hosts/roles/exposure_watch) -- edits here get overwritten on the next reconciliation run.',
   'shodan': exposure_watch_shodan | bool,
+  'notify_cleared': exposure_watch_notify_cleared | bool,
   'families': exposure_watch_families,
   'only': exposure_watch_only,
   'max_rate': exposure_watch_max_rate | int,

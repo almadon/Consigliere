@@ -6,8 +6,9 @@
 #
 #   FAILED run     -> a notification (tag alert): the failing task and the start of its error. The same failure is reported
 #                     again only after RECONCILE_NOTIFY_REPEAT_SECS (default 6 hours).
-#   run that fixes a reported failure -> "recovered" (tag info)
-#   applied run that changed something -> how many changes and in which roles (tag info); RECONCILE_NOTIFY_CHANGES=0 turns this off
+# Only failures are sent unless a host asks for more (decision: an alert that needs no action trains people to ignore alerts):
+#   run that fixes a reported failure -> "recovered" (tag info), only with RECONCILE_NOTIFY_RECOVERY=1
+#   applied run that changed something -> how many changes and in which roles (tag info), only with RECONCILE_NOTIFY_CHANGES=1
 #
 # Needs: RUN_LOG (the run's captured output), RECONCILE_MODE, and a state directory (RECONCILE_STATE_DIR, default WORKDIR).
 
@@ -100,9 +101,9 @@ report_run() {  # report_run <exit status>
   fi
   if [ -f "$state" ]; then
     rm -f "$state"
-    _notify info "update recovered" "The last run succeeded."
+    [ "${RECONCILE_NOTIFY_RECOVERY:-0}" != 1 ] || _notify info "update recovered" "The last run succeeded."
   fi
-  [ "${RECONCILE_NOTIFY_CHANGES:-1}" = 1 ] || return 0
+  [ "${RECONCILE_NOTIFY_CHANGES:-0}" = 1 ] || return 0
   [ "${RECONCILE_MODE:-apply}" = apply ] || return 0
   [ -f "$log" ] || return 0
   changed="$(sed -n 's/.*changed=\([0-9][0-9]*\).*/\1/p' "$log" | tail -1)"

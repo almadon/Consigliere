@@ -4,7 +4,7 @@ What changed and why, including reverts. Dates are absolute.
 
 ## 2026-12-01
 
-- **Short README, docs on almadon.dev (decision 35).** The README is now a summary and an index grouped like [the documentation site](https://almadon.dev/consigliere/). What only the README held has moved: the overview, getting started (with secrets) and the role library have their own files in `docs/`, the managed and not-managed tables are in [ownership.md](docs/ownership.md#at-a-glance), and the thanks by role are in [credits.md](docs/credits.md). Links to the old README headings no longer land.
+- **Only failures are sent.** The notes after a successful run with changes and after a recovery are now off (`RECONCILE_NOTIFY_CHANGES=1`, `RECONCILE_NOTIFY_RECOVERY=1` turn them on), as are the success notes of the apt and compose update jobs and the exposure watch's "cleared" note (a role variable each). `fleet-notify` cuts every message body to 300 characters, and the apt and restic failure messages carry the last 3 lines of their log.
 
 - **An icon for fleet alerts.** `notify_relay_icon_url` (empty by default) is sent to Supernotify as `extra_data.icon_url`. If Home Assistant rejects a call carrying it, the relay sends the alert without it.
 

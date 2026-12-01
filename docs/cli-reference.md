@@ -44,7 +44,8 @@ directory, runs **check first**, and applies only if the check succeeded. Everyt
 | `FLEET_CONFIG_SUBDIR` | Where config lives inside the fleet repo (default `config`) |
 | `ANSIBLE_EXTRA_ARGS` | Extra flags passed to `ansible-playbook` (word-split) |
 | `HEARTBEAT_URL`, `HEARTBEAT_FAIL_URL` | Pinged on success and on failure |
-| `RECONCILE_NOTIFY_CHANGES=0` | Do not send the "applied N change(s)" note (failures and recoveries are still sent) |
+| `RECONCILE_NOTIFY_CHANGES=1` | Also send a note after a run that changed something (by default only failures are sent) |
+| `RECONCILE_NOTIFY_RECOVERY=1` | Also send a note when a run succeeds after a failure |
 | `RECONCILE_NOTIFY_REPEAT_SECS` | Repeat a failure notification at most this often (default 21600 = 6 h) |
 | `RECONCILE_STATE_DIR` | Where it remembers the last reported failure (default: the work directory) |
 

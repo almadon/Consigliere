@@ -15,3 +15,5 @@ compose_updates_discover_glob: "/opt/*/docker-compose.yml"
 compose_updates_exclude: []
 # Also send a note when no image changed.
 compose_updates_notify_when_idle: false
+# Only failures are sent. true: also say which projects were updated.
+compose_updates_notify_success: false

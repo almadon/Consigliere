@@ -23,3 +23,5 @@ exposure_watch_host_timeout: 60m
 exposure_watch_tcp_ports: "-"
 # UDP ports worth probing as well (UDP scans are slow; keep this list short), for example [53, 123, 1194, 51820].
 exposure_watch_udp_ports: []
+# Findings are sent. true: also send a note when one is no longer reported.
+exposure_watch_notify_cleared: false
