@@ -40,7 +40,7 @@ All of that lives in a separate **private fleet repo**, created from
 for making sure every host can read it when deployed: each host generates its
 own read-only deploy key and has it registered (`hosts/bootstrap/ensure-access.sh`).
 `hosts/bootstrap/reconcile.sh` then assembles each run from both repos and
-reconciles the host against itself. See [README.md](README.md).
+reconciles the host against itself. See [the overview](docs/overview.md).
 
 Infra-level names (env vars, systemd units, the launchd label) stay
 product-name-agnostic (`FRAMEWORK_REPO_URL`, `fleet-reconcile.*`).
@@ -48,7 +48,7 @@ product-name-agnostic (`FRAMEWORK_REPO_URL`, `fleet-reconcile.*`).
 ## Modules
 
 ### Declared config - `hosts/` (Ansible + `reconcile.sh`)
-OS baseline, Tailscale, Docker engine, backups. See [README.md](README.md).
+OS baseline, Tailscale, Docker engine, backups. See [the overview](docs/overview.md).
 
 ### Provisioning - Terraform (not yet built)
 Stands servers up, doesn't just configure ones that exist. Blocked on

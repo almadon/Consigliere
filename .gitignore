@@ -10,3 +10,6 @@ __pycache__/
 
 build/
 *.egg-info/
+
+# AI session logs, never committed (AGENTS.md rule 10)
+chats/

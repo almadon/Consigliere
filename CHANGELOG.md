@@ -4,6 +4,8 @@ What changed and why, including reverts. Dates are absolute.
 
 ## 2026-12-01
 
+- **Short README, docs on almadon.dev (decision 35).** The README is now a summary and an index grouped like [the documentation site](https://almadon.dev/consigliere/). What only the README held has moved: the overview, getting started (with secrets) and the role library have their own files in `docs/`, the managed and not-managed tables are in [ownership.md](docs/ownership.md#at-a-glance), and the thanks by role are in [credits.md](docs/credits.md). Links to the old README headings no longer land.
+
 - **Safe apply is a core rule (decision 34).** A new test fails when a role writes configuration and manages a service without `safe_apply` and is not listed; 25 roles are listed as still to convert.
 - **An unsent alert is no longer silent.** `safe_apply` says `ALERT NOT SENT` when a rollback alert cannot go out. `fleet-notify` (the relay client) keeps unsent alerts and retries them every five minutes for a day; each sending host gets a `fleet-notify-retry` timer on its next run. `sigcli health` warns about waiting alerts.
 

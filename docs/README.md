@@ -2,6 +2,9 @@
 
 | File | What it is |
 |---|---|
+| [overview.md](overview.md) | What Consigliere is, and how it fits together |
+| [getting-started.md](getting-started.md) | From a template repo to a first reconcile |
+| [roles.md](roles.md) | The role library |
 | [architecture.md](architecture.md) | How the pieces fit and why |
 | [ownership.md](ownership.md) | What is managed, how, and how to roll it back |
 | [security.md](security.md) | Trust boundaries and secrets |

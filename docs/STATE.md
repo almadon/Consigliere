@@ -8,7 +8,7 @@ What is true right now, including what does not work. This file has an expiry: d
 - The platform layer ([platforms.md](platforms.md)) on Debian 13, Ubuntu 24.04 and Alpine 3.22 in the CI matrix (containers, x86_64 runners), including a cron job that fires and a boot task that runs on OpenRC; and on real Debian and Ubuntu hosts through check-only runs compared with the previous version.
 - An Alpine LXC on a Proxmox node reconciled by the container reconciler, as Unraid is.
 - Traefik routes in per-domain files on the maintainer's fleet, with the host tables carrying `os:` and `arch:`.
-- The role library listed in the [README](../README.md#the-role-library), in use on the maintainer's fleet.
+- The role library listed in the [role library](roles.md), in use on the maintainer's fleet.
 
 ## Known gaps
 
