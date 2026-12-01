@@ -1,6 +1,6 @@
 # Consigliere
 
-*** Serverless [deployment | configuration | reconciliation | management | alerting ] for the serverless future. ***
+***Serverless [deployment | configuration | reconciliation | management | alerting ], for a serverless world.***
 
 **A [GitOps](https://en.wikipedia.org/wiki/GitOps) framework that keeps a small-to-medium fleet of hosts converged, each one pulling its own configuration over [Tailscale](https://tailscale.com).**
 
