@@ -44,6 +44,16 @@ jobs:
       - name: Python unit tests (platform version ordering)
         run: python -m unittest discover -s hosts/tests -v
 
+      - name: Python unit tests (sigcli)
+        run: python -m unittest discover -s cli/tests -v
+
+      - name: sigcli installs and runs
+        run: |
+          python -m venv /tmp/sigcli-venv
+          /tmp/sigcli-venv/bin/pip install --quiet ./cli
+          cd /tmp && /tmp/sigcli-venv/bin/sigcli
+          /tmp/sigcli-venv/bin/python -c 'from sigcli.health import probe_script; assert "probe_end=1" in probe_script()'
+
       - name: ansible-lint (hosts)
         run: ansible-lint hosts
 

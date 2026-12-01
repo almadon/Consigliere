@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "consigliere-cli"
+version = "0.1.0"
+description = "sigcli: set up and run a Consigliere fleet from your admin machine"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = ["PyYAML>=6"]
+
+[project.scripts]
+sigcli = "sigcli.main:main"
+
+[tool.setuptools]
+packages = ["sigcli"]
+
+[tool.setuptools.package-data]
+sigcli = ["probe.sh"]
