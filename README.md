@@ -47,9 +47,12 @@ The host generates its own age key; nothing secret is copied to it. Tailscale au
 
 ## What Consigliere manages, and what it does not
 
-This is the contract. If a thing is in the first table, edit it in git and let the reconciler apply it; a hand edit is reverted on the next run. If it is in the second, Consigliere leaves it alone, so a change there is made where it lives and is not undone.
+### Managed by Consigliere
 
-### Managed: declared in git, rewritten by the reconciler
+> [!WARNING]
+> Manual configuration changes will be overwritten by Consigliere's reconciler; this is intentional. Do not make changes to these properties anywhere other than your private fleet repo.
+
+> Configuration changes to the components listed in this table should be edited in your private fleet repo. They will be applied at next reconcile. 
 
 | Area | What | Where it is declared |
 |---|---|---|
@@ -67,6 +70,8 @@ This is the contract. If a thing is in the first table, edit it in git and let t
 | Windows hosts (experimental) | Clock, Windows Update policy, Defender, firewall, Remote Desktop, [OpenSSH](https://www.openssh.com) and Tailscale, from a pull-only PowerShell reconciler | `windows/`, `windows_*` variables |
 
 ### Not managed: owned by something else
+
+> These, and just about everything else running on your host, is managed independently. 
 
 | Thing | Owner | Consigliere's part |
 |---|---|---|
