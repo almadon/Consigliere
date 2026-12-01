@@ -1,13 +1,26 @@
 # Consigliere
 
-**Declare a fleet in git. Every host keeps itself that way.**
+***Declare & Chill***
 
-Consigliere is a GitOps framework for a homelab or small fleet of Linux hosts (Debian, Ubuntu and Alpine; Unraid, macOS and Windows in a smaller role) on a Tailscale network. You describe each machine in one table and a few variable files. Each host pulls that description on a timer, checks it against reality, and corrects the difference, with no central server pushing changes.
+Consigliere is a GitOps Infrastructure-as-Code (IaC) framework for a [small-to-medium sized] fleet of hosts across a variety of operating systems (major focus on Linux, less focus on macOS, Windows, and *BSD) via a Tailscale network (Tailnet). 
+
+It differentiates itself with its rather primative, statically timed, **pull-based and serverless** approach. It offers an alternative to active configuration management (a la Group Policy) - instead, charging each host itself with the responsibility of pulling from and adopting to changes from your centralized configuration repository.
+
+---
+
+Duplicate the [`consigliere-fleet-template`](https://github.com/almadon/consigliere-fleet-template) (*Use this template*; **set to private**), then adjust it to define the properties and functionality of your machines. This private repo becomes your fleet's reality; its [*Single Source of Truth*](https://en.wikipedia.org/wiki/Single_source_of_truth).
+
+After the initial bootstrap, each host then pulls that description on a timer (default: 20m), checks it against reality (your fleet repo), and corrects the difference, with no central server pushing changes. 
+
+Problem with your recent modifications? The `safe_apply` function exists to automatically rollback configurations, as well as alert you, when failures occur. 
+
 
 > **Status: in testing.** Used on a real fleet, but the interfaces still move and several roles have not been run on every platform.
 > This project comes with no warranty or guarantee of fitness for any purpose. Use it at your own risk.
->
-> **LLM use.** Built and maintained with substantial AI assistance (Claude Code). Design decisions and reviews are by a human; generated code is reviewed before it is merged. See [AGENTS.md](AGENTS.md).
+
+
+> **LLM use.** Built and maintained with AI assistance (Claude Code). Design decisions and reviews are by a human; generated code is reviewed before it is merged. See [AGENTS.md](AGENTS.md).
+
 
 <p align="center">
   <img src="docs/images/layers.svg" alt="The six layers of Consigliere, from git at the top to applications at the bottom, with Tailscale on the left and drift checking on the right" width="100%">
@@ -19,7 +32,7 @@ A host's table entry lists tags such as `util: [traefik]` or `feat: [otel]`. Eac
 
 ## Use cases
 
-**Reach for it when** you run a handful to a few dozen hosts you care about (a homelab, a few VPSs, a Proxmox node, an Unraid box), you want the whole setup reviewable in git, and you do not want to run a central controller or keep a push-based pipeline healthy.
+**Reach for it when** you run a handful to a few dozen hosts you care about (a homelab, a few VPSs, a Proxmox node, an Unraid box - or even end-user machines), you want the whole setup reviewable (*and editable*) in git, and you do not want to run a central controller or keep a push-based pipeline healthy.
 
 **Look elsewhere when** you need dynamic autoscaling, thousands of nodes, or a hosted control plane with a vendor behind it.
 
@@ -134,7 +147,7 @@ Nothing sensitive is committed to this repo, ever. Secrets live in your fleet re
 
 Pushes to `main` are what hosts apply, so the lint gate (`ansible-lint` and `yamllint` in `.github/workflows/lint.yml`) is the change-approval step: review pull requests like deployments. The project follows the [conformIT](https://github.com/almadon/conformIT) engineering standard; conventions for people and agents are in [AGENTS.md](AGENTS.md).
 
-## Credits
+## Gratitudes
 
 Consigliere is mostly glue around other people's software, and none of it would work without them. The ones every fleet leans on: [Ansible](https://github.com/ansible/ansible) applies the configuration, [Tailscale](https://tailscale.com) joins the hosts, [sops](https://github.com/getsops/sops) and [age](https://github.com/FiloSottile/age) keep the secrets, [Docker](https://docs.docker.com/engine/) runs the containers, [Traefik](https://github.com/traefik/traefik) is the edge proxy, and [Cert Warden](https://github.com/gregtwallace/certwarden) issues the certificates. Observability rests on the [OpenTelemetry Collector](https://github.com/open-telemetry/opentelemetry-collector-contrib), [Loki](https://github.com/grafana/loki), [VictoriaMetrics](https://github.com/VictoriaMetrics/VictoriaMetrics) and [Grafana](https://github.com/grafana/grafana). The full list, with what each is used for, its licence and links, is in [docs/credits.md](docs/credits.md).
 
