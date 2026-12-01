@@ -1,0 +1,31 @@
+# sigcli
+
+Set up and run a [Consigliere](../README.md) fleet from your admin machine. **This first version only looks:** `doctor`, `check`, `health` and lists. Design and plan: [docs/sigcli.md](../docs/sigcli.md).
+
+## Install
+
+From a checkout of this repository, with [uv](https://docs.astral.sh/uv/) (or `pipx install --editable ./cli`):
+
+```bash
+uv tool install --editable ./cli
+```
+
+It needs Python 3.11 or newer and PyYAML. Run `sigcli` inside your fleet repo, or set `SIG_FLEET`. `sigcli` on its own prints the usage.
+
+## What it relies on
+
+- `check` and `route list` run your fleet repo's own `scripts/preflight.sh` and `scripts/routes.sh`, which have their own needs (`sigcli doctor` lists them).
+- `health` reaches hosts with your fleet repo's `scripts/reconcile_now.py` (the admin SSH key, custom ports, the tailnet). It runs [a read-only script](sigcli/probe.sh) on each host.
+- `health` fetches from both repos' remotes to learn what `main` is. It changes no branch or file.
+
+## What health does not see
+
+- It reports when you ask. It is not alerting.
+- A host behind a commit that is less than 45 minutes old shows as "update pending", not failing. While `main` keeps moving, a stuck host is caught by its last run failing, or after 8 hours without a successful apply.
+- Containers that are stopped cleanly, or created and never started, are not listed.
+
+## Tests
+
+```bash
+python -m unittest discover -s cli/tests
+```

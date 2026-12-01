@@ -1,7 +1,7 @@
 # sigcli and sigtui: design
 
-**Status: proposed, for review. Neither tool exists yet.** The first step (one-command certificates and a check for missing secrets) is a change to the
-fleet repo's scripts and is separate from this document.
+**Status on 2026-12-01.** Phase 1 (one-command certificates and a check for missing secrets) is in the fleet scripts and the template. Phase 2, the
+read-only commands, is built: see [cli/README.md](../cli/README.md). Everything else here is still a proposal, and `sigtui` does not exist yet.
 
 ## What they are for
 
@@ -34,7 +34,8 @@ Until the scripts move here (phase 4), a shared fix is made in both the fleet re
 
 ## Running sigcli alone
 
-`sigcli` with no arguments prints this and exits 0. `sigcli help <command>` and `sigcli <command> --help` give details with an example.
+`sigcli` with no arguments prints its usage and exits 0. The text below is the **target**, once every command exists. Until then the real text lists only
+what is built and says what is not. `sigcli help <command>` and `sigcli <command> --help` give details with an example.
 
 ```text
 sigcli: set up and run a Consigliere fleet from your admin machine.

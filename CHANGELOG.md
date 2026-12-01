@@ -4,6 +4,8 @@ What changed and why, including reverts. Dates are absolute.
 
 ## 2026-12-01
 
+- **`sigcli`, read-only (decision 33).** New `cli/`: `doctor`, `check`, `health`, host, route and secret lists. It changes nothing in a fleet repo or on a host. `sigcli` alone prints the usage, which says what is not built yet, including `sigtui`.
+
 - **Static sites pick up config changes.** `traefik-static` mounts its nginx configuration as a single file. Ansible replaces the file when it writes it, so the running container kept the old copy: a host name added to an existing site was in the file on the host but not in the container, and answered 404 until something else recreated it. The service now carries a label with the configuration's checksum, so compose recreates it when the content changes. Each host with static sites recreates `traefik-static` once on its next run, which interrupts those sites briefly. Other roles that mount a single configuration file have not been checked for the same problem.
 
 ## 2026-11-26
