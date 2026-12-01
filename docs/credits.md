@@ -42,6 +42,11 @@ What this project adopts, under which licence, and what it passed over. A licenc
 | [Git for Windows (MinGit)](https://github.com/git-for-windows/git) | git on Windows hosts, from the pinned release zip | VERIFY |
 | [powershell-yaml](https://github.com/cloudbase/powershell-yaml) (and the [YamlDotNet](https://github.com/aaubry/YamlDotNet) it bundles) | YAML in the Windows reconcile | VERIFY |
 | [Sigsum](https://www.sigsum.org) (`sigsum-verify`) | Checks age's release proofs when its pin is bumped | VERIFY |
+| [Git](https://git-scm.com) | Delivery of both repositories | GPL-2.0, VERIFY |
+| [systemd](https://systemd.io), [OpenSSH](https://www.openssh.com), [ufw](https://launchpad.net/ufw), [nftables](https://netfilter.org/projects/nftables/), [unattended-upgrades](https://wiki.debian.org/UnattendedUpgrades), [Bash](https://www.gnu.org/software/bash/) | The host's own tools that the roles configure and run | VERIFY |
+| [Docker Compose](https://docs.docker.com/compose/) | Runs the containers the roles define | VERIFY |
+| [Nmap](https://nmap.org), [Shodan](https://www.shodan.io) (a service) | Exposure watch | VERIFY, including Shodan's terms of use |
+| [ansible-lint](https://github.com/ansible/ansible-lint), [yamllint](https://github.com/adrienverge/yamllint), [ShellCheck](https://www.shellcheck.net) | Lint | VERIFY |
 
 World map outlines in Cmdr come from [Natural Earth](https://www.naturalearthdata.com) (public domain), via the [`world-atlas`](https://github.com/topojson/world-atlas) package.
 
