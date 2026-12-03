@@ -6,6 +6,8 @@
 #
 #   FAILED run     -> a notification (tag alert): the failing task and the start of its error. The same failure is reported
 #                     again only after RECONCILE_NOTIFY_REPEAT_SECS (default 6 hours).
+#   repo host unreachable ("UNREACHABLE: <host>" in the log, from reconcile.sh) -> nothing until RECONCILE_NOTIFY_UNREACHABLE_AFTER runs in a row
+#                     (default 2) could not connect, then "can't fetch updates" (tag alert), repeated like any failure.
 # Only failures are sent unless a host asks for more (decision: an alert that needs no action trains people to ignore alerts):
 #   run that fixes a reported failure -> "recovered" (tag info), only with RECONCILE_NOTIFY_RECOVERY=1
 #   applied run that changed something -> how many changes and in which roles (tag info), only with RECONCILE_NOTIFY_CHANGES=1
@@ -81,21 +83,36 @@ report_run() {  # report_run <exit status>
     [ "$rc" -eq 0 ] || echo "ALERT NOT SENT (fleet-notify is not installed): reconcile failed with exit status $rc" >&2
     return 0
   fi
-  local now sig prev_sig prev_ts detail changed names
+  local now sig prev_sig prev_ts detail changed names unreachable="" misses=0 count="$state-unreachable"
   now="$(date +%s)"
+  [ "$rc" -eq 0 ] || [ ! -f "$log" ] || unreachable="$(sed -n 's/^UNREACHABLE: //p' "$log" | tail -1)"
+  if [ -n "$unreachable" ]; then
+    [ ! -f "$count" ] || read -r misses <"$count" 2>/dev/null || true
+    case "$misses" in '' | *[!0-9]*) misses=0 ;; esac
+    misses=$((misses + 1))
+    printf '%s\n' "$misses" >"$count" 2>/dev/null || true
+    [ "$misses" -ge "${RECONCILE_NOTIFY_UNREACHABLE_AFTER:-2}" ] || return 0
+  else
+    rm -f "$count"
+  fi
   if [ "$rc" -ne 0 ]; then
     detail="$(
       { [ -f "$log" ] && awk '/^TASK \[/{t=$0} /fatal:|FAILED!/{print t; print $0; exit} /^ERROR/{e=$0} END{if(e!="")print e}' "$log"; } 2>/dev/null |
         sed 's/\x1b\[[0-9;]*m//g' | head -4
     )"
     [ -n "$detail" ] || detail="exit status $rc (see the run log on the host)"
+    [ -z "$unreachable" ] || detail="unreachable: $unreachable"
     sig="$(printf '%s' "$detail" | sha256sum | cut -c1-16)"
     prev_sig=""; prev_ts=0
     [ -f "$state" ] && read -r prev_sig prev_ts <"$state" 2>/dev/null || true
     if [ "$sig" = "$prev_sig" ] && [ $((now - ${prev_ts:-0})) -lt "${RECONCILE_NOTIFY_REPEAT_SECS:-21600}" ]; then
       return 0
     fi
-    _notify alert "update FAILED" "$(_short_failure "$detail")"
+    if [ -n "$unreachable" ]; then
+      _notify alert "can't fetch updates" "Could not reach $unreachable, $misses run(s) in a row. Nothing was changed."
+    else
+      _notify alert "update FAILED" "$(_short_failure "$detail")"
+    fi
     printf '%s %s\n' "$sig" "$now" >"$state" 2>/dev/null || true
     return 0
   fi

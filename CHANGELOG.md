@@ -2,6 +2,10 @@
 
 What changed and why, including reverts. Dates are absolute.
 
+## 2026-12-03
+
+- **A short network problem no longer alerts.** A git fetch or clone is tried 3 times, 20 seconds apart. If the repository host still cannot be reached, the first run stays quiet and the second in a row sends `can't fetch updates`, naming the host. Other failures alert at once, as before. A host that stays cut off is now reported one run later (about 20 minutes).
+
 ## 2026-12-01
 
 - **A host can be exempt from the exposed ports alert.** `firewall_exposed_alert: false` keeps the warning in the run's log and sends nothing; no firewall rule changes. A fleet can give it to a tag, for example `prop: [behind_firewall]` with `vars/group/prop_behind_firewall.yml`.

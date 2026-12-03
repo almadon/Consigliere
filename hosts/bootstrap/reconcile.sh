@@ -73,6 +73,29 @@ RUN_LOG="$WORKDIR/last-run.log"
 : >"$RUN_LOG"
 exec > >(tee -a "$RUN_LOG") 2>&1
 
+# A git command that talks to a remote, tried again when it fails: most failures are a connection that works a minute later. When the last attempt still could not
+# connect, an "UNREACHABLE: <host>" line is logged, which reconcile-report.sh counts instead of alerting at once. Any other failure (a refused key, a missing
+# branch) is not marked and alerts as before.
+net_git() {  # net_git <url> <git arguments>
+  local url="$1" attempt=1 attempts="${RECONCILE_FETCH_ATTEMPTS:-3}" out rc host
+  shift
+  while :; do
+    rc=0
+    out="$(LC_ALL=C git "$@" 2>&1)" || rc=$?
+    [ -z "$out" ] || printf '%s\n' "$out"
+    [ "$rc" -ne 0 ] || return 0
+    [ "$attempt" -lt "$attempts" ] || break
+    echo "==> git failed (attempt $attempt of $attempts); trying again in ${RECONCILE_FETCH_RETRY_SECS:-20}s"
+    sleep "${RECONCILE_FETCH_RETRY_SECS:-20}"
+    attempt=$((attempt + 1))
+  done
+  if printf '%s' "$out" | grep -qiE 'could(n.t| not) (resolve|connect)|failed to connect|connection (timed out|refused|reset)|operation timed out|network is unreachable|no route to host|temporary failure in name resolution|returned error: 5[0-9][0-9]'; then
+    host="${url#*://}"; host="${host#*@}"; host="${host%%[/:]*}"
+    echo "UNREACHABLE: ${host:-the repository host}"
+  fi
+  return "$rc"
+}
+
 # An empty branch means "whatever the remote's default branch is", so a repo
 # whose default is master or main works without configuration.
 sync_repo() {
@@ -80,18 +103,18 @@ sync_repo() {
   if [ -d "$dir/.git" ]; then
     # Follow the configured URL (fixes a repo that was cloned from a wrong or old one).
     git -C "$dir" remote set-url origin "$url"
-    git -C "$dir" fetch origin
+    net_git "$url" -C "$dir" fetch origin
     if [ -n "$branch" ]; then
       git -C "$dir" checkout "$branch"
       git -C "$dir" reset --hard "origin/$branch"
     else
-      git -C "$dir" remote set-head origin --auto >/dev/null
+      net_git "$url" -C "$dir" remote set-head origin --auto >/dev/null
       git -C "$dir" reset --hard origin/HEAD
     fi
   elif [ -n "$branch" ]; then
-    git clone --branch "$branch" "$url" "$dir"
+    net_git "$url" clone --branch "$branch" "$url" "$dir"
   else
-    git clone "$url" "$dir"
+    net_git "$url" clone "$url" "$dir"
   fi
 }
 
