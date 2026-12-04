@@ -56,6 +56,13 @@ baseline_unattended_upgrades_remove_unused: true  # autoremove packages left unu
 # an upgrade restarts the daemon and with it the containers.
 baseline_unattended_upgrades_extra_origins: []
 
+# A scheduled restart, only when an installed update is waiting for one (/var/run/reboot-required; Debian and Ubuntu). A systemd calendar expression, which may name a
+# time zone, for example "Tue *-*-* 04:00:00 America/New_York". Empty = no scheduled restart, and an earlier one is removed. Keep it empty on a host whose restart
+# takes other machines with it (a Proxmox node). The delay spreads hosts out, so they are unlikely to be down at the same moment. Leave
+# baseline_unattended_upgrades_auto_reboot off with this: that one restarts on any day.
+baseline_reboot_calendar: ""
+baseline_reboot_randomized_delay: "45min"
+
 # SSH access. Public keys that may log in as root on every node (the fleet's admin keys): a
 # list of "ssh-ed25519 AAAA... comment" lines. Set it once in config/vars/group/all.yml and a
 # new node accepts your key on its first apply. Keys already on the host are left alone.
