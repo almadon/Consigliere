@@ -12,6 +12,8 @@ sys.path.insert(0, CLI)
 try:
     from textual.widgets import DataTable, Static, TabbedContent
 
+    from sigcli import fleet as F  # noqa: E402
+
     from sigcli import tui
 except ImportError:
     tui = None
@@ -31,7 +33,7 @@ class Hosts:
 
     def tailnet(self):
         if self.fail:
-            raise SystemExit(self.fail)
+            raise F.Problem(self.fail)
         return {"web1": {"ip": "192.0.2.1", "online": True}, "db1": {"ip": "192.0.2.2", "online": False}}
 
     def ssh(self, ip, command, timeout):
@@ -109,7 +111,7 @@ class Tui(unittest.TestCase):
 
         async def scenario(app, pilot):
             await self.press_and_wait(app, pilot, "r")
-            hosts.fail = "ERROR: could not read the tailnet"
+            hosts.fail = "could not read the tailnet"
             await self.press_and_wait(app, pilot, "r")
             self.assertEqual({r[0] for r in self.rows(app, "health-table")}, {"not checked"})
             self.assertIn("could not run", self.text(app, "health-note"))

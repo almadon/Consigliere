@@ -21,7 +21,7 @@ It needs Python 3.11 or newer and PyYAML. Run `sigcli` inside your fleet repo, o
 ## What it relies on
 
 - `check` and `route list` run your fleet repo's own `scripts/preflight.sh` and `scripts/routes.sh`, which have their own needs (`sigcli doctor` lists them).
-- `health` reaches hosts with your fleet repo's `scripts/reconcile_now.py` (the admin SSH key, custom ports, the tailnet). It runs [a read-only script](sigcli/probe.sh) on each host.
+- `health` and `survey` reach hosts over SSH on the tailnet, as root, offering your fleet's admin key (`RECONCILE_SSH_OPTS` replaces those options). No agent, X11 or port forwarding, whatever your SSH configuration says, and control characters in a host's answer are removed before printing. `health` runs [a read-only script](sigcli/probe.sh) on each host. No code from your fleet repo is run to connect.
 - `health` fetches from both repos' remotes to learn what `main` is. It changes no branch or file.
 
 ## Survey
