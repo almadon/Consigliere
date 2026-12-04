@@ -1,6 +1,6 @@
 # Fleet adoption: design
 
-**Status on 2026-12-03: proposed. Nothing here is built.**
+**Status on 2026-12-04: the direction and order of work are agreed. The survey, the supply chain checks and the security tools are not built.** The weekly restart window is a separate change (decision 37).
 
 ## The problem
 
@@ -69,13 +69,25 @@ Releasing an item sets it back to Assessed and leaves the host as it is.
 
 ## Version pinning and updates
 
-Exactly **one** tool updates each item. Follow conformIT's [update policy](https://github.com/almadon/conformIT/blob/main/docs/update-policy.md): 7 days
-for patch and minor releases, 14 for majors and for anything applied without a person reading it, and no wait for security fixes.
+Exactly **one** tool updates each item. Follow conformIT's [update policy](https://github.com/almadon/conformIT/blob/main/docs/update-policy.md): routine releases wait, security fixes have deadlines instead.
+
+| Case | Rule |
+|---|---|
+| Patch or minor release | Wait 7 days |
+| Major release, or anything merged without a person reading it | Wait 14 days |
+| Malicious package or compromised release installed | Now: remove or roll back, then rotate every secret that machine could read |
+| Known exploited and reachable | Fixed within 3 days |
+| Critical and reachable | Within 7 days, starting at once |
+| High and reachable | Within 14 days |
+| Anything else | Within 30 days |
+
+A person merges a security fix. Where no fix exists, mitigate within the same deadline.
 
 | Item | Updater | Note |
 |---|---|---|
 | Pins in git (role variables, Compose files) | A pull request, for example from Renovate | **VERIFY** it reads the role variables |
 | Containers delegated to Arcane | Arcane's auto update | See limits below |
+| Debian and Ubuntu packages | unattended-upgrades, **Delegated** | The `baseline` role turns it on and checks nothing yet; a Proxmox node has it off on purpose |
 | Everything else found | Nobody: reported | Includes unpinned and moving tags |
 
 From [Arcane's update documentation](https://getarcane.app/docs/guides/updates), read 2026-12-03 and not tried: it can follow newer version tags within a
@@ -85,25 +97,39 @@ git-synced projects; the page describes no health check, so it does not meet dec
 The `compose_updates` role (pull and `up -d` on every project it finds) conflicts with "one updater" and with report-only. It would need to skip anything
 not delegated to it.
 
+## Supply chain checks
+
+The aim is that hosts do no analysis of their own: they all pull the same repository, so the decision is made once and published there.
+
+1. **Pin** images by digest and packages by version.
+2. **Wait** as the update policy says.
+3. **Check** every pin on a schedule, in one place, against OSV's malicious package records (`MAL-` ids) and security advisories.
+4. **Publish** a deny list in the repository. A host refuses to apply anything on it. Report-only first.
+
+Limits: a digest proves you got what was published, not that it is safe, and databases lag behind attacks. A malware report can be wrong, so a listing is confirmed before cleanup. Whether the malware records cover Debian packages is **VERIFY**; Debian security updates are not held back. Whoever can push to this repository or the fleet repo's `main` controls every host. A scanner is itself a dependency (Trivy was compromised in March 2026), so it is pinned by digest like anything else.
+
 ## Security tooling
 
-Malware, integrity, intrusion and vulnerability tools are sources for **Assessed**. Which ones to use is decided after the first inventory shows what
-there is to protect.
+The intended tools. The survey decides where each goes first. Each is opt-in by tag, reports urgent findings to the admin's phone and the rest to a dashboard, and may block an attacker but never deletes a file.
+
+| Need | Tool | Runs on |
+|---|---|---|
+| Break-in attempts | CrowdSec with temporary bans, sharing reports to receive its community blocklist | Hosts tagged for it, public web servers first |
+| Tampering, OS package vulnerabilities | Wazuh | Agents on tagged hosts; the server in its own VM, not on a hypervisor itself |
+| Container image vulnerabilities | One scanner run once per image | One central job |
+| Malware in files | ClamAV | Only where files from others arrive: file shares, then mail |
+
+Wazuh is a trial (four weeks). It analyses centrally but does not scan files for malware by itself. **VERIFY** before building: its memory need, and that it can run on the platforms in the host table. Published figures to measure against: CrowdSec about 100 MB (300 MB with its web application firewall), a Wazuh agent about 60 MB. ClamAV used about 2.2 GB on one host, so it is not put on web servers. maldet and ClamAV that run today are retired only once their replacement works.
 
 ## Order of work
 
-1. Inventory probe and per-host report (read-only).
-2. The first rules, judged against that report.
-3. Record statuses and exceptions in the fleet repo.
-4. Adopt one kind of item at a time, highest risk first, on one host first.
+1. Survey probe and per-host report (read-only).
+2. Supply chain checks, report-only.
+3. Restarts and operating system updates: the window (decision 37), then checking that updates actually run.
+4. CrowdSec, then the Wazuh trial, then ClamAV on the file shares.
+5. Record statuses and exceptions in the fleet repo, and adopt one kind of item at a time, highest risk first, on one host first.
 
-## Decision to record when this is accepted
-
-**Chosen.** Consigliere is responsible for knowing every item on a managed host, and changes only what the admin has adopted. Report-only is the default.
-**Why.** The hosts were not set up by this project, and enforcing blind breaks working services. **Cost.** It becomes a configuration auditor as well as a
-deployer, and the gap between found and adopted may stay large. **Rejected.** Enforcing policy on discovery; leaving other software out of scope.
-**Revisit if** the reports go unread, or adopting proves too costly to do item by item. It would supersede the "never touches the running containers"
-position on application stacks in [ownership.md](ownership.md) for stacks the admin adopts.
+The decision is recorded as [decision 38](decisions.md).
 
 ## Open questions
 
