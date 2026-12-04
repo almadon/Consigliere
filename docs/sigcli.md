@@ -1,5 +1,7 @@
 # sigcli and sigtui: design
 
+**Since 2026-12-04** `sigcli reconcile` is also built, the first command that acts on hosts.
+
 **Status on 2026-12-01.** Phase 1 (one-command certificates and a check for missing secrets) is in the fleet scripts and the template. Phase 2, the
 read-only commands, is built, and so is a first `sigtui` that only looks: see [cli/README.md](../cli/README.md). Everything else here is still a proposal. The order of what is left changed on the same day (decision 39).
 

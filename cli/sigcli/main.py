@@ -1,4 +1,4 @@
-"""sigcli's command line. This first version only looks: no command here changes the fleet repo or a host."""
+"""sigcli's command line. No command here changes the fleet repo. The only one that changes a host is reconcile, and it asks first."""
 import json
 import os
 import subprocess
@@ -6,7 +6,7 @@ import sys
 
 import yaml
 
-from . import doctor, health, survey
+from . import doctor, health, reconcile, survey
 from . import fleet as F
 from .remote import Remote
 
@@ -26,21 +26,25 @@ LOOK (changes nothing in your fleet or on your hosts)
   secret list                 secret names and who can read them, never values
   tui                         the same views on screen; also: sigtui
 
+ACT ON HOSTS (asks first)
+  reconcile HOST...|all       update now instead of waiting for the timer
+
 NOT BUILT YET (use the fleet repo's scripts/ for now)
   changes: init, host, cert, route, feature and secret commands
-  on hosts: run, reconcile (today: fleet-run.sh, reconcile-now.sh)
+  on hosts: run (today: fleet-run.sh)
   setting up and changing a fleet in sigtui, with step-by-step screens.
   Today sigtui only shows things; it will be the guided way to set up.
 
 OPTIONS
   --fleet PATH    fleet repo (default: SIG_FLEET, else found from this folder)
-  --json          machine-readable output (doctor, health, survey, host, secret)
+  --json          machine-readable output (all but check, route and tui)
   --help          this text, or help for a command
 
 EXAMPLES
   sigcli doctor
   sigcli health
   sigcli health web1 db1
+  sigcli reconcile web1 --check
   sigcli host show web1
   sigtui
 """
@@ -59,6 +63,16 @@ COMMANDS = {
               "moving image tags, no restart policy, failed services, pending updates, public listeners. Debian and Ubuntu\n"
               "hosts only so far. It changes nothing and never reads environment values. The result describes your fleet:\n"
               "keep it out of public places.\n\nExit 0: every host surveyed in full. 3: something could not be read. 2: sigcli could not run.\n\nExample: sigcli survey web1 --json",
+    "reconcile": "sigcli reconcile HOST...|all [--check] [--dry-run] [--yes] [--no-wait]\n"
+                 "                              [--timeout SECONDS] [--json]\n\n"
+                 "Asks hosts to update now instead of waiting for their timer, and reports each result.\n"
+                 "It shows the hosts and asks before applying; --yes skips the question (a script needs it).\n\n"
+                 "  --check     report what would change, changing nothing (no question asked)\n"
+                 "  --dry-run   say which hosts would be asked, and contact none of them\n"
+                 "  --no-wait   start the runs and return\n"
+                 "  --timeout   how long to wait for one host (default 900)\n\n"
+                 "Exit 0: every host succeeded. 1: a run failed. 3: no failure, but a result is unknown\n"
+                 "(offline hosts count). 2: sigcli could not run, or you did not confirm.\n\nExample: sigcli reconcile web1 --check",
     "host": "sigcli host list [--json]\nsigcli host show HOST [--json]\n\nReads config/inventory/hosts.yml.\n\nExample: sigcli host show web1",
     "route": "sigcli route list [HOST]\n\nRuns the fleet repo's scripts/routes.sh.\n\nExample: sigcli route list web1",
     "tui": "sigcli tui   (or: sigtui)\n\nThe terminal interface: health, hosts, routes, secret names and setup checks. In this version it only\n"
@@ -68,7 +82,7 @@ COMMANDS = {
               "Example: sigcli secret list",
 }
 
-NOT_BUILT = ("init", "run", "reconcile", "cert", "feature", "template")
+NOT_BUILT = ("init", "run", "cert", "feature", "template")
 
 
 class Usage(Exception):
@@ -146,6 +160,48 @@ def cmd_survey(args, path, as_json):
     return survey.exit_code(results)
 
 
+def confirmed(question):
+    """True only for a typed yes. Without a terminal there is nobody to ask."""
+    if not sys.stdin.isatty():
+        return False
+    print(question + " [y/N] ", end="", file=sys.stderr, flush=True)
+    return sys.stdin.readline().strip().lower() in ("y", "yes")
+
+
+def cmd_reconcile(args, path, as_json):
+    check, dry, yes, no_wait = (take(args, f) for f in ("--check", "--dry-run", "--yes", "--no-wait"))
+    timeout = take(args, "--timeout", value=True)
+    if timeout is not None and not (timeout.isdigit() and int(timeout) > 0):
+        raise Usage("--timeout needs a number of seconds")
+    flags = [a for a in args if a.startswith("-")]
+    if flags:
+        raise Usage(f"unknown option for reconcile: {flags[0]}")
+    if not args:
+        raise Usage("name the hosts, or 'all'")
+    table = F.hosts(path)
+    names = list(table) if args == ["all"] else list(dict.fromkeys(a.lower() for a in args))
+    unknown = [n for n in names if n not in table]
+    if unknown:
+        raise Usage(f"not in the host table: {', '.join(unknown)}")
+    plan = f"{'Check' if check else 'APPLY the current configuration on'} {len(names)} host(s): {', '.join(names)}"
+    print(F.clean(plan), file=sys.stderr)
+    if dry:
+        print("Dry run: no host was contacted.", file=sys.stderr)
+        return 0
+    if not check and not yes and not confirmed("Go ahead?"):
+        print("Not confirmed, nothing was started. --yes runs without asking.", file=sys.stderr)
+        return 2
+
+    def progress(result):
+        if not as_json:
+            print(F.clean(reconcile.line(result, check)), flush=True)
+
+    results = reconcile.collect(names, table, Remote(path), check=check, wait=not no_wait, timeout=int(timeout or 900), report=progress)
+    if as_json:
+        print(json.dumps(results, indent=2))
+    return reconcile.exit_code(results)
+
+
 def cmd_host(args, path, as_json):
     table = F.hosts(path)
     if args[:1] == ["list"] and len(args) == 1:
@@ -200,7 +256,7 @@ def run(argv):
         return 0
     strict = command == "check" and take(rest, "--strict")
     flags = [a for a in rest if a.startswith("-")]
-    if flags:
+    if flags and command != "reconcile":            # reconcile reads its own options
         raise Usage(f"unknown option for {command}: {flags[0]}")
     if as_json and command in ("check", "route", "tui"):
         raise Usage(f"{command} has no --json output")
@@ -221,7 +277,7 @@ def run(argv):
         if rest[:1] != ["list"] or len(rest) > 2:
             raise Usage("use: sigcli route list [HOST]")
         return fleet_script(path, "routes.sh", rest[1:])
-    return {"health": cmd_health, "survey": cmd_survey, "host": cmd_host, "secret": cmd_secret}[command](rest, path, as_json)
+    return {"health": cmd_health, "survey": cmd_survey, "reconcile": cmd_reconcile, "host": cmd_host, "secret": cmd_secret}[command](rest, path, as_json)
 
 
 def main(argv=None):

@@ -1,6 +1,6 @@
 # sigcli
 
-Set up and run a [Consigliere](../README.md) fleet from your admin machine. **This version only looks:** `doctor`, `check`, `health`, `survey` and lists, as commands (`sigcli`) and on screen (`sigtui`). Design and plan: [docs/sigcli.md](../docs/sigcli.md).
+Set up and run a [Consigliere](../README.md) fleet from your admin machine. It mostly looks: `doctor`, `check`, `health`, `survey` and lists, as commands (`sigcli`) and on screen (`sigtui`). The one command that changes a host is [`reconcile`](#updating-hosts-now), and it asks first. Design and plan: [docs/sigcli.md](../docs/sigcli.md).
 
 ## Install
 
@@ -17,6 +17,18 @@ Leave out `[tui]` for the command line alone. `sigtui` uses [Textual](https://gi
 Run `sigtui` (or `sigcli tui`) inside your fleet repo. Tabs: health, hosts, routes, secret names with who can read them, and setup checks. Keys: 1 to 5 switch tabs, `r` refreshes the tab, `c` runs the repo checks, `q` quits. **No host is contacted until you press `r` on the health tab**, because that can make your SSH agent ask for approval. If a health check cannot run, earlier results are cleared rather than left looking current. Nothing in this version changes anything.
 
 It needs Python 3.11 or newer and PyYAML. Run `sigcli` inside your fleet repo, or set `SIG_FLEET`. `sigcli` on its own prints the usage.
+
+## Updating hosts now
+
+`sigcli reconcile` asks hosts to update instead of waiting for their timer. It is the one command that changes a host, so it names the hosts and asks first.
+
+```bash
+sigcli reconcile web1 --check    # what would change, changing nothing
+sigcli reconcile web1            # apply, after you confirm
+sigcli reconcile all --dry-run   # only list who would be asked
+```
+
+A run that fails is reported as failed, and one whose result cannot be read, or a host that is offline, is `unknown` rather than a success.
 
 ## What it relies on
 
