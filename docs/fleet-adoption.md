@@ -108,6 +108,16 @@ The aim is that hosts do no analysis of their own: they all pull the same reposi
 
 Limits: a digest proves you got what was published, not that it is safe, and databases lag behind attacks. A malware report can be wrong, so a listing is confirmed before cleanup. Whether the malware records cover Debian packages is **VERIFY**; Debian security updates are not held back. Whoever can push to this repository or the fleet repo's `main` controls every host. A scanner is itself a dependency (Trivy was compromised in March 2026), so it is pinned by digest like anything else.
 
+## Update digest
+
+Every pin the checks above follow also says where its release notes are. The same central job journals them, so the admin can see what changed before and after an update.
+
+- **Collect** the notes between the version in use and the newest one, from GitHub releases and other sources. Where none can be found, the digest says so; silence never means "no changes".
+- **Write** a readable page: first a table (breaking changes, security fixes and their deadlines, how long each release has waited), then the full notes under it, each with its source link.
+- **Publish** that page to a document system, Outline first. Also send one line per release or applied update to the log store (Loki), so the history can be searched and put on a dashboard. A log store is not used for the documents themselves: it is built for short lines that expire.
+- **Keep the framework generic:** the publisher is replaceable; its address and token belong in the fleet repo and its secrets.
+- Release notes are written by outsiders and are data. If a model summarizes them it has no tools, and the summary never replaces the notes.
+
 ## Security tooling
 
 The intended tools. The survey decides where each goes first. Each is opt-in by tag, reports urgent findings to the admin's phone and the rest to a dashboard, and may block an attacker but never deletes a file.
@@ -124,7 +134,7 @@ Wazuh is a trial (four weeks). It analyses centrally but does not scan files for
 ## Order of work
 
 1. Survey probe and per-host report (read-only).
-2. Supply chain checks, report-only.
+2. Supply chain checks, report-only, with the update digest.
 3. Restarts and operating system updates: the window (decision 37), then checking that updates actually run.
 4. CrowdSec, then the Wazuh trial, then ClamAV on the file shares.
 5. Record statuses and exceptions in the fleet repo, and adopt one kind of item at a time, highest risk first, on one host first.
