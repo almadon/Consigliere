@@ -6,7 +6,7 @@ How the pieces fit, and why each is where it is. The picture is in the [overview
 
 The framework (this repo) is public and generic: roles, scripts, bootstrap, the Cmdr console. It holds no secrets, no site values and no taxonomy. Tag names and "which roles run where" are the
 operator's own design, so they live in a private fleet repo made from [consigliere-fleet-template](https://github.com/almadon/consigliere-fleet-template).
-**The split exists so the framework can be reused and reviewed in public while the fleet stays private.** The cost is that a change often touches both repos, and the two must agree on variable names.
+The split lets the framework be reused and reviewed in public while the fleet stays private. The cost is that a change often touches both repos, and the two must agree on variable names.
 
 ## Every host reconciles itself
 
@@ -37,8 +37,8 @@ Routes are the other thing declared by name rather than per host: Traefik routes
 ## Rollback of a running service
 
 A role that owns a long-running service's config includes `safe_apply`: it checks the service is healthy now, keeps the running file as `.last-good`, writes the new one (with the tool's own validator), restarts, health-checks, and
-on failure restores the previous file, restarts, and **fails the run** so a rollback is never reported as success. A configuration that failed once is not retried until its content changes. Today `otel_agent`, `forgejo_runner` and
-`zwave_js_ui` use it; the rest still write a file and restart (see [STATE.md](STATE.md)).
+on failure restores the previous file, restarts, and **fails the run** so a rollback is never reported as success. A configuration that failed once is not retried until its content changes. Today `otel_agent`, `forgejo_runner`,
+`notify_relay` and `zwave_js_ui` use it; the rest still write a file and restart (see [STATE.md](STATE.md)).
 
 ## Where state lives
 

@@ -2,6 +2,10 @@
 
 What changed and why, including reverts. Dates are absolute.
 
+## 2026-12-04 (documentation)
+
+- The README, getting started, security and state pages were rewritten as plainer prose following conformIT's writing and visual style, with commands shown for the first steps. Stale statements were corrected, and the security page now says that a compromised host can read the whole fleet repo.
+
 ## 2026-12-04
 
 - **A weekly restart window.** `baseline_reboot_calendar` (empty by default) installs a timer that restarts a Debian or Ubuntu host only when an installed update is waiting for it. It waits for a reconcile or apt run to finish, and a restart it has to skip is reported. Nothing notices from outside if a host does not come back.
