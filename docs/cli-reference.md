@@ -46,6 +46,8 @@ directory, runs **check first**, and applies only if the check succeeded. Everyt
 | `HEARTBEAT_URL`, `HEARTBEAT_FAIL_URL` | Pinged on success and on failure |
 | `RECONCILE_NOTIFY_CHANGES=1` | Also send a note after a run that changed something (by default only failures are sent) |
 | `RECONCILE_NOTIFY_RECOVERY=1` | Also send a note when a run succeeds after a failure |
+| `RECONCILE_NOTIFY_UNREACHABLE_AFTER` | Alert that a repository host can't be reached only after this many runs in a row (default 2) |
+| `RECONCILE_FETCH_ATTEMPTS`, `RECONCILE_FETCH_RETRY_SECS` | How often to try a git fetch or clone, and the pause between tries (default 3 and 20) |
 | `RECONCILE_NOTIFY_REPEAT_SECS` | Repeat a failure notification at most this often (default 21600 = 6 h) |
 | `RECONCILE_STATE_DIR` | Where it remembers the last reported failure (default: the work directory) |
 
