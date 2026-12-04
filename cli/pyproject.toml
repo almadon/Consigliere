@@ -11,11 +11,15 @@ license = "MIT"
 requires-python = ">=3.11"
 dependencies = ["PyYAML>=6"]
 
+[project.optional-dependencies]
+tui = ["textual>=8.2.8,<9"]
+
 [project.scripts]
 sigcli = "sigcli.main:main"
+sigtui = "sigcli.main:tui_main"
 
 [tool.setuptools]
 packages = ["sigcli"]
 
 [tool.setuptools.package-data]
-sigcli = ["probe.sh"]
+sigcli = ["probe.sh", "survey.sh"]

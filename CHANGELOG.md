@@ -2,6 +2,12 @@
 
 What changed and why, including reverts. Dates are absolute.
 
+## 2026-12-04 (sigcli)
+
+- **`sigcli reconcile`.** Updates hosts now, after naming them and asking; `--check` and `--dry-run` change nothing. Unlike the fleet repo's `reconcile-now.sh`, a failed check or container run is reported as failed (the script took the exit status of `tail`).
+- **`sigcli` connects with its own code and trusts hosts less (decision 40).** It no longer runs the fleet repo's `reconcile_now.py`. Agent, X11 and port forwarding are off for its connections, and the command line now removes control characters a host sends, as `sigtui` did.
+- **`sigcli survey`, read-only.** Lists containers, services, timers, cron jobs and listening ports per host, and flags moving image tags, missing restart policies, failed services, pending updates and public listeners. Debian and Ubuntu only.
+
 ## 2026-12-04 (documentation)
 
 - The README, getting started, security and state pages were rewritten as plainer prose following conformIT's writing and visual style, with commands shown for the first steps. Stale statements were corrected, and the security page now says that a compromised host can read the whole fleet repo.
@@ -10,6 +16,7 @@ What changed and why, including reverts. Dates are absolute.
 
 - **A weekly restart window.** `baseline_reboot_calendar` (empty by default) installs a timer that restarts a Debian or Ubuntu host only when an installed update is waiting for it. It waits for a reconcile or apt run to finish, and a restart it has to skip is reported. Nothing notices from outside if a host does not come back.
 
+
 ## 2026-12-03
 
 - **A short network problem no longer alerts.** A git fetch or clone is tried 3 times, 20 seconds apart. If the repository host still cannot be reached, the first run stays quiet and the second in a row sends `can't fetch updates`, naming the host. Other failures alert at once, as before. A host that stays cut off is now reported one run later (about 20 minutes).
@@ -17,6 +24,8 @@ What changed and why, including reverts. Dates are absolute.
 - **One slow target no longer stops the exposure scan.** An address gets at most 60 minutes, retry included (`exposure_watch_address_minutes`), the run's time limit grows with the number of addresses instead of a fixed 3 hours, and results are saved after each address. A fleet's slow target had the run killed before it reached the last one, with no alert for it.
 
 ## 2026-12-01
+
+- **`sigtui`, read-only (decision 36).** `sigtui` or `sigcli tui`: health, hosts, routes, secret names and setup checks on screen. No host is contacted until asked, text from hosts is shown as plain text, and nothing is changed. Needs the `tui` extra (Textual).
 
 - **A host can be exempt from the exposed ports alert.** `firewall_exposed_alert: false` keeps the warning in the run's log and sends nothing; no firewall rule changes. A fleet can give it to a tag, for example `prop: [behind_firewall]` with `vars/group/prop_behind_firewall.yml`.
 

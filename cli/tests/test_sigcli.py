@@ -170,7 +170,7 @@ class CommandLine(unittest.TestCase):
                 self.assertIn("Example", out)
 
     def test_unbuilt_and_unknown_commands_exit_2(self):
-        for args in (("tui",), ("run", "web1"), ("cert", "add", "x"), ("route", "add"), ("nonsense",), ("health", "--bogus")):
+        for args in (("run", "web1"), ("cert", "add", "x"), ("route", "add"), ("nonsense",), ("health", "--bogus")):
             self.assertEqual(cli(*args)[0], 2, args)
 
 

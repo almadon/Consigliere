@@ -54,6 +54,12 @@ jobs:
           cd /tmp && /tmp/sigcli-venv/bin/sigcli
           /tmp/sigcli-venv/bin/python -c 'from sigcli.health import probe_script; assert "probe_end=1" in probe_script()'
 
+      - name: sigtui installs and its tests run (the tui extra)
+        run: |
+          /tmp/sigcli-venv/bin/pip install --quiet './cli[tui]'
+          /tmp/sigcli-venv/bin/sigtui --help
+          /tmp/sigcli-venv/bin/python -m unittest discover -s cli/tests -v
+
       - name: ansible-lint (hosts)
         run: ansible-lint hosts
 

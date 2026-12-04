@@ -256,3 +256,13 @@ Numbered, never reused. A reversed decision gets a new entry that supersedes the
 ## 38. Proposed: know everything on a host, change only what is adopted
 
 **2026-12-04, direction agreed, not built** ([fleet-adoption.md](fleet-adoption.md)). **Chosen.** Consigliere is responsible for knowing every item on a managed host, and changes only what the admin has adopted. Report-only is the default. **Why.** The hosts were not set up by this project, and enforcing blind breaks working services. **Cost.** It becomes a configuration auditor as well as a deployer, and the gap between found and adopted may stay large. **Rejected.** Enforcing policy on discovery; leaving other software out of scope. **Revisit if** the reports go unread, or adopting proves too costly to do item by item. It would supersede the "never touches the running containers" position on application stacks in [ownership.md](ownership.md) for stacks the admin adopts.
+
+## 39. A read-only sigtui first, then move the shared code, then the commands that change things
+
+**2026-12-01. Changes the order in [sigcli.md](sigcli.md).** **Chosen.** `sigtui` starts as a read-only view over the same functions as `sigcli`. Next the helper scripts move into the framework, and only then are the change commands built, followed by the wizards. **Why.** The screens can be tried early, and every fix to a script currently has to be made twice, in the fleet repo and in the template; building change commands first would add to that. **Cost.** The change commands arrive later. Textual and its dependencies come with the `tui` extra. **Rejected.** Waiting to build any screen until the change commands exist. **Revisit if** moving the scripts turns out to need the new commands first.
+
+*Numbered 36 on the feature branch until 2026-12-04, when `main` was found to use 36.*
+
+## 40. sigcli owns its connection code, and treats a host's answer as untrusted
+
+**2026-12-04. Starts phase 4 of [sigcli.md](sigcli.md); changes how #33 reaches hosts.** **Chosen.** The code that finds a host on the tailnet and runs a command over SSH lives in `cli/sigcli/remote.py`. It reads the fleet repo's values and runs none of its code. Every connection switches off agent, X11 and port forwarding, and text from a host has control characters removed before it is printed. **Why.** Hosts that are not trusted are planned: such a host must not be able to use the admin's keys or write terminal escape codes into their terminal. **Cost.** Until the fleet repo's scripts become wrappers, the connection code exists twice. Anyone who relied on agent forwarding for these connections no longer has it. **Rejected.** Trusting the admin's `ssh_config` to have forwarding off. **Revisit if** a host needs a login other than root.
