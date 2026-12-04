@@ -2,6 +2,10 @@
 
 What changed and why, including reverts. Dates are absolute.
 
+## 2026-12-04
+
+- **A weekly restart window.** `baseline_reboot_calendar` (empty by default) installs a timer that restarts a Debian or Ubuntu host only when an installed update is waiting for it. It waits for a reconcile or apt run to finish, and a restart it has to skip is reported. Nothing notices from outside if a host does not come back.
+
 ## 2026-12-03
 
 - **A short network problem no longer alerts.** A git fetch or clone is tried 3 times, 20 seconds apart. If the repository host still cannot be reached, the first run stays quiet and the second in a row sends `can't fetch updates`, naming the host. Other failures alert at once, as before. A host that stays cut off is now reported one run later (about 20 minutes).
