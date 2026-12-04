@@ -246,6 +246,12 @@ Numbered, never reused. A reversed decision gets a new entry that supersedes the
 
 **2026-12-01.** **Chosen.** The README keeps what conformIT requires of it and an index grouped like the sidebar of [the documentation site](https://almadon.dev/consigliere/). Everything else lives in `docs/` and the module READMEs, which the site is built from. **Why.** The README had grown into a second copy of the documentation, and readers now have a site to browse. **Cost.** The grouping is kept in two places, the README and the site's `projects.toml`, and nothing checks that they agree. A few facts (the summary, the first-run steps, the overwrite warning) are said both in the README and in `docs/`. **Rejected.** A README that only points to the site: it must still stand on its own on GitHub and in a clone. **Revisit if** the two groupings drift apart.
 
-## 36. A read-only sigtui first, then move the shared code, then the commands that change things
+## 36. An unreachable repository host alerts on the second run in a row
+
+**2026-12-03.** **Chosen.** A git fetch or clone is tried 3 times. If it still cannot connect, the first run stays quiet and the second in a row sends `can't fetch updates`. A refused key, a missing branch and every failure after the fetch alert at once, as before. **Why.** The alerts of 2026-12-02 and 12-03 were short connection failures that had cleared by the next run, and an alert that needs no action trains people to ignore alerts. **Cost.** A host that stays cut off is reported about 20 minutes later. A connection error is recognised by the wording of git's and ssh's messages, so one worded differently alerts at once. The heartbeat, if set, still reports every failed run. **Rejected.** Silencing all fetch failures: a broken deploy key would go unnoticed. **Revisit if** short failures still alert, or a real outage is noticed too late.
+
+## 39. A read-only sigtui first, then move the shared code, then the commands that change things
 
 **2026-12-01. Changes the order in [sigcli.md](sigcli.md).** **Chosen.** `sigtui` starts as a read-only view over the same functions as `sigcli`. Next the helper scripts move into the framework, and only then are the change commands built, followed by the wizards. **Why.** The screens can be tried early, and every fix to a script currently has to be made twice, in the fleet repo and in the template; building change commands first would add to that. **Cost.** The change commands arrive later. Textual and its dependencies come with the `tui` extra. **Rejected.** Waiting to build any screen until the change commands exist. **Revisit if** moving the scripts turns out to need the new commands first.
+
+*Numbered 36 on the feature branch until 2026-12-04, when `main` was found to use 36.*
