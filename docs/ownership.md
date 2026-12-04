@@ -8,15 +8,13 @@ A role that sets something up and then leaves it to the app's own UI is a legiti
 ### Managed by Consigliere
 
 > [!WARNING]
-> Manual configuration changes will be overwritten by Consigliere's reconciler; this is intentional. Do not make changes to these properties anywhere other than your private fleet repo.
-
-> Configuration changes to the components listed in this table should be edited in your private fleet repo. They will be applied at next reconcile. 
+> A manual change to anything in this table is overwritten at the next reconcile, on purpose. Make the change in your private fleet repo instead.
 
 | Area | What | Where it is declared |
 |---|---|---|
 | Host OS | Packages, users, [SSH](https://en.wikipedia.org/wiki/Secure_Shell) hardening, [sysctl](https://en.wikipedia.org/wiki/Sysctl), [unattended upgrades](https://wiki.debian.org/UnattendedUpgrades), hostname, time zone, journald and reconcile limits | `baseline` role, `vars/` |
 | Network | Tailscale install and enrollment, the [ufw](https://launchpad.net/ufw) firewall (tailnet open, the world only where a tag asks), DNS resolver | `tailscale`, `firewall`, `dns_resolver` |
-| Container engine | [Docker](https://docs.docker.com/engine/) install, the guard that controls published ports, [Arcane](https://github.com/getarcaneapp/arcane)'s own containers | `docker`, `arcane_*` |
+| Container engine | [Docker](https://docs.docker.com/engine/) install, the guard that controls published ports, [Arcane](https://github.com/getarcaneapp/arcane)'s own containers | `docker`, `firewall` (the guard), `arcane_*` |
 | Edge | [Traefik](https://github.com/traefik/traefik) routes (one file per domain, each route naming the host that serves it), headers and certificates, issued once by [Cert Warden](https://github.com/gregtwallace/certwarden) and fetched as files | `traefik_server`, `certwarden_*`, `config/routes/<domain>.yml` |
 | Observability | The [OpenTelemetry](https://github.com/open-telemetry/opentelemetry-collector-contrib) agent on each host, [Loki](https://github.com/grafana/loki), [VictoriaMetrics](https://github.com/VictoriaMetrics/VictoriaMetrics), [Grafana](https://github.com/grafana/grafana)'s provisioned data sources and dashboards, exposure scans | `otel_agent`, `loki_server`, `victoria_server`, `grafana_server`, `exposure_watch` |
 | Backups | The [Arkeep](https://github.com/arkeep-io/arkeep) server and agents, the [restic](https://github.com/restic/restic) [REST target](https://github.com/restic/rest-server) and mirror | `arkeep_*`, `restic_*` |
@@ -29,7 +27,7 @@ A role that sets something up and then leaves it to the app's own UI is a legiti
 
 ### Not managed: owned by something else
 
-> These, and just about everything else running on your host, is managed independently. 
+These, and just about everything else running on your host, are managed elsewhere.
 
 | Thing | Owner | Consigliere's part |
 |---|---|---|
@@ -56,7 +54,7 @@ The mechanism and rollback for each thing are in the [full table](#full-table).
 | Firewall rules | This repo | Rewritten every run | A closed host by default | `firewall` role, tag manifests' `firewall:` lists | Image-provided rules saved to `/var/backups/consigliere/*.from-image` |
 | Tailscale enrollment | This repo, first run | Seeded once | Auth keys are never stored | `bootstrap.sh` prompt | Re-run `tailscale up` |
 | Tailscale ACLs and tailnet settings | The Tailscale admin console | Read-only here | Policy belongs to the network, not a host | Tailscale admin | Tailscale's own history |
-| Docker engine, published-port guard | This repo | Rewritten every run | The guard is what keeps ufw meaningful | `docker` role | Package manager |
+| Docker engine, published-port guard | This repo | Rewritten every run | The guard is what keeps ufw meaningful | `docker` and `firewall` roles | Package manager |
 | Traefik routes, headers, certificates | This repo | Rewritten every run; route data is checked before anything is written. Not on `safe_apply` yet | Routes are declared per host | Fleet `config/routes/<domain>.yml` | Nothing automatic: revert the change in git and let the host reconcile |
 | ACME issuance | Cert Warden (this repo deploys it) | Issued once, fetched as files | DNS credentials live on one host | `certwarden_*` roles | Cert Warden's own store |
 | otel agent config | This repo | Rewritten every run, via `safe_apply`; a systemd service where there is apt and systemd, a container elsewhere | The collector must never crash-loop silently | `otel_agent` defaults and fleet vars | `<file>.last-good` |

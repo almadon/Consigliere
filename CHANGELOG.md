@@ -7,9 +7,20 @@ What changed and why, including reverts. Dates are absolute.
 - **`sigcli` connects with its own code and trusts hosts less (decision 40).** It no longer runs the fleet repo's `reconcile_now.py`. Agent, X11 and port forwarding are off for its connections, and the command line now removes control characters a host sends, as `sigtui` did.
 - **`sigcli survey`, read-only.** Lists containers, services, timers, cron jobs and listening ports per host, and flags moving image tags, missing restart policies, failed services, pending updates and public listeners. Debian and Ubuntu only.
 
+## 2026-12-04 (documentation)
+
+- The README, getting started, security and state pages were rewritten as plainer prose following conformIT's writing and visual style, with commands shown for the first steps. Stale statements were corrected, and the security page now says that a compromised host can read the whole fleet repo.
+
+## 2026-12-04
+
+- **A weekly restart window.** `baseline_reboot_calendar` (empty by default) installs a timer that restarts a Debian or Ubuntu host only when an installed update is waiting for it. It waits for a reconcile or apt run to finish, and a restart it has to skip is reported. Nothing notices from outside if a host does not come back.
+
+
 ## 2026-12-03
 
 - **A short network problem no longer alerts.** A git fetch or clone is tried 3 times, 20 seconds apart. If the repository host still cannot be reached, the first run stays quiet and the second in a row sends `can't fetch updates`, naming the host. Other failures alert at once, as before. A host that stays cut off is now reported one run later (about 20 minutes).
+
+- **One slow target no longer stops the exposure scan.** An address gets at most 60 minutes, retry included (`exposure_watch_address_minutes`), the run's time limit grows with the number of addresses instead of a fixed 3 hours, and results are saved after each address. A fleet's slow target had the run killed before it reached the last one, with no alert for it.
 
 ## 2026-12-01
 

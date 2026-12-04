@@ -18,6 +18,9 @@ exposure_watch_randomized_delay: 30min
 exposure_watch_max_rate: 300
 exposure_watch_max_retries: 2
 exposure_watch_host_timeout: 60m
+# The most time one address may take, retry included; nmap is stopped then and the result is "scan unreliable". The first try gets half. The run as a
+# whole may take this times the number of addresses, plus 30 minutes.
+exposure_watch_address_minutes: 60
 # The TCP ports to sweep (nmap syntax): all of them by default. "top1000" (or any number) means nmap's most common ports: for a target whose provider
 # throttles a full sweep (the sweep then cannot finish and its result is not trusted); Shodan covers the rest. A narrower range is also for tests.
 exposure_watch_tcp_ports: "-"

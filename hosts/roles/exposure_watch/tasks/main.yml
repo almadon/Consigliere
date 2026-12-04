@@ -71,7 +71,8 @@
       command: /usr/local/sbin/fleet-exposure-watch
       service_options:
         - Nice=10
-        - TimeoutStartSec=3h
+        # Room for every address to use its whole time limit, so a slow one never stops the ones after it.
+        - "TimeoutStartSec={{ (exposure_watch_targets | map(attribute='ips') | map('length') | sum) * (exposure_watch_address_minutes | int) + 30 }}min"
         - ProtectHome=true
         - PrivateTmp=true
         - ProtectSystem=strict

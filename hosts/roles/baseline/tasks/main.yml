@@ -127,6 +127,59 @@
         - apt-daily.timer
         - apt-daily-upgrade.timer
 
+    # --- weekly restart ----------------------------------------------------
+    - name: Install the restart script
+      when: baseline_reboot_calendar | length > 0
+      ansible.builtin.copy:
+        src: fleet-reboot.sh
+        dest: /usr/local/sbin/fleet-reboot
+        owner: root
+        group: root
+        mode: "0750"
+
+    - name: Schedule the restart
+      when: baseline_reboot_calendar | length > 0
+      ansible.builtin.include_role:
+        name: platform
+        tasks_from: schedule
+      vars:
+        platform_schedule:
+          name: fleet-reboot
+          header: "Managed by Ansible (hosts/roles/baseline)"
+          description: "Restart if an installed update is waiting for it"
+          timer_description: "Scheduled restart window"
+          command: /usr/local/sbin/fleet-reboot
+          calendar: "{{ baseline_reboot_calendar }}"
+          randomized_delay: "{{ baseline_reboot_randomized_delay }}"
+          persistent: false      # a host that was off at the time must not restart as soon as it boots
+          wants_network: false
+
+    - name: Look for a restart timer that is no longer wanted
+      when: baseline_reboot_calendar | length == 0
+      ansible.builtin.stat:
+        path: /etc/systemd/system/fleet-reboot.timer
+      register: _baseline_reboot_timer
+
+    - name: Remove the scheduled restart
+      when:
+        - baseline_reboot_calendar | length == 0
+        - _baseline_reboot_timer.stat.exists
+      block:
+        - name: Stop the restart timer
+          ansible.builtin.systemd:
+            name: fleet-reboot.timer
+            enabled: false
+            state: stopped
+
+        - name: Delete the restart units and script
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: absent
+          loop:
+            - /etc/systemd/system/fleet-reboot.timer
+            - /etc/systemd/system/fleet-reboot.service
+            - /usr/local/sbin/fleet-reboot
+
 - name: Authorize the fleet's admin SSH keys for root
   ansible.posix.authorized_key:
     user: root

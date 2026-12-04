@@ -15,4 +15,6 @@
 | [sigcli.md](sigcli.md) | Proposed design for the `sigcli` and `sigtui` admin tools |
 | [platforms.md](platforms.md) | Supported platforms and architectures |
 | [proxmox-host.md](proxmox-host.md) | Adding a Proxmox VE host |
+| [windows-host.md](windows-host.md) | Windows hosts (experimental) |
+| [fleet-adoption.md](fleet-adoption.md) | Proposed design for adopting what already runs on hosts |
 | [coordination-server.md](coordination-server.md) | Self-hosting Tailscale's coordination server |
