@@ -2,6 +2,10 @@
 
 What changed and why, including reverts. Dates are absolute.
 
+## 2026-12-04 (README layout)
+
+- The README follows conformIT's Showcase layout: a banner from the brand kit, separate status and LLM use boxes, a `sigtui` screenshot of a made-up fleet, and a Configuration section. The layers diagram moved to How it works.
+
 ## 2026-12-04 (Muximux and Homarr removed)
 
 - **The `muximux` and `homarr` roles are gone (decision 41).** A host still tagged `util: [muximux]` or `util: [homarr]` is no longer managed for it (with `fleet_tags_strict` on, the run fails until the tag is removed). Their containers keep running and their data stays: stop them by hand. [Cmdr](hosts/roles/cmdr/README.md) is the fleet console.

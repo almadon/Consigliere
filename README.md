@@ -1,31 +1,33 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/wordmark-for-dark.svg">
-    <img src="docs/images/wordmark-for-light.svg" alt="Consigliere, with a small fedora resting on the first letter i" width="440">
-  </picture>
+  <img src="docs/images/banner.svg" alt="Consigliere, with a small fedora resting on the first letter i" width="820">
 </p>
 
-# Welcome to Consigliere!
+<p align="center"><strong>Keep a small fleet of hosts converged from Git, with no central management server.</strong></p>
 
-*Your partner in c̶r̶i̶m̶e̶ ops.*
+<p align="center"><em>Your partner in <s>crime</s> ops.</em></p>
 
-A declarative framework for cross-platform host **[deployment | configuration | reconciliation | management | observability | alerting ]**. Git-as-SSoT, with no central management server required.
+<p align="center">
+  <a href="https://github.com/almadon/Consigliere/actions/workflows/lint.yml"><img src="https://github.com/almadon/Consigliere/actions/workflows/lint.yml/badge.svg?branch=main" alt="Lint status"></a>
+  <a href="https://github.com/almadon/Consigliere/actions/workflows/platforms.yml"><img src="https://github.com/almadon/Consigliere/actions/workflows/platforms.yml/badge.svg?branch=main" alt="Platform tests status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-231F1C" alt="Licence: MIT"></a>
+</p>
 
-
-An Infrastructure-as-Code (IaC) framework that keeps a small-to-medium fleet of hosts converged. Each host pulls its own configuration, shared and individual, from your private fleet repo (PFR), and is managed over [Tailscale](https://tailscale.com) or another overlay network, with no SSH exposed to the public.
-
+> [!IMPORTANT]
 > **Status: in testing.** Used on a real fleet, but the interfaces still move and several roles have not been run on every platform.
 > This project comes with no warranty or guarantee of fitness for any purpose. Use it at your own risk.
->
+
+> [!NOTE]
 > **LLM use.** Built and maintained with AI assistance (Claude Code). Design decisions and reviews are by a human; generated code is reviewed before it is merged. See [AGENTS.md](AGENTS.md).
 
 <p align="center">
-  <img src="docs/images/layers.svg" alt="The six layers of Consigliere, from git at the top to applications at the bottom, with Tailscale on the left and drift checking on the right" width="100%">
+  <img src="docs/images/sigtui.svg" alt="sigtui's health tab for a made-up fleet of five hosts: db1 is failing because its postgres container keeps restarting, one host is unknown and three are ok" width="860">
+  <br><sub><code>sigtui</code>, shown with a made-up fleet.</sub>
 </p>
 
 <p align="center">
   <a href="#getting-started">Getting started</a> ·
   <a href="#usage">Usage</a> ·
+  <a href="#configuration">Configuration</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#documentation">Documentation</a> ·
   <a href="https://almadon.dev/consigliere/">Docs site</a>
@@ -33,7 +35,7 @@ An Infrastructure-as-Code (IaC) framework that keeps a small-to-medium fleet of 
 
 ## What it does
 
-A private repo made from [consigliere-fleet-template](https://github.com/almadon/consigliere-fleet-template) says what your fleet should be. Every 20 minutes by default, each host pulls that repo and this one, runs a check pass when something changed, and applies the [Ansible](https://docs.ansible.com) roles its tags ask for. There is no control server of its own, only your git host and Tailscale. The main focus is Linux, with less on macOS and Windows. The [overview](docs/overview.md) covers how it works.
+Consigliere is an Infrastructure-as-Code framework. A private repo made from [consigliere-fleet-template](https://github.com/almadon/consigliere-fleet-template) says what your fleet should be. Every 20 minutes by default, each host pulls that repo and this one, runs a check pass when something changed, and applies the [Ansible](https://docs.ansible.com) roles its tags ask for. There is no control server of its own, only your git host and Tailscale. No SSH needs to be open to the public. The main focus is Linux, with less on macOS and Windows. The [overview](docs/overview.md) covers how it works.
 
 > [!WARNING]
 > Manual changes to anything Consigliere manages will be overwritten by its reconciler; this is intentional. Make those changes in your private fleet repo. [What it manages, and what it leaves alone](docs/ownership.md#at-a-glance).
@@ -85,9 +87,26 @@ sigcli health                            # is every host current and healthy?
 
 [`sigcli`](cli/README.md) only looks for now. The commands that change things are still scripts in your fleet repo.
 
+## Configuration
+
+Everything about your fleet lives in your private fleet repo, so there is nothing to configure in this one.
+
+| What you change | Where, in your fleet repo |
+|---|---|
+| Which hosts exist, and what each one does | `config/inventory/hosts.yml` |
+| Settings for one host, or for everything with a tag | `config/vars/host/`, `config/vars/group/` |
+| Which site names reach which service | `config/routes/` |
+| Secrets, encrypted with [sops](https://github.com/getsops/sops) | `config/secrets/` |
+
+A role's defaults file lists every setting it understands.
+
 ## How it works
 
 Your fleet repo holds a table of hosts, and each host's tags choose which [Ansible](https://docs.ansible.com) roles run on it. On a timer, the host pulls that repo and this one, runs a check pass when either has changed, and applies the result to itself. Nothing pushes to your hosts, so one that was offline simply catches up when it returns. [Architecture](docs/architecture.md) explains the choices and what they cost.
+
+<p align="center">
+  <img src="docs/images/layers.svg" alt="The six layers of Consigliere, from git at the top to applications at the bottom, with Tailscale on the left and drift checking on the right" width="100%">
+</p>
 
 ## Documentation
 
