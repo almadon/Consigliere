@@ -4,6 +4,7 @@ What changed and why, including reverts. Dates are absolute.
 
 ## 2026-12-04 (sigcli)
 
+- **`sigcli` connects with its own code and trusts hosts less (decision 40).** It no longer runs the fleet repo's `reconcile_now.py`. Agent, X11 and port forwarding are off for its connections, and the command line now removes control characters a host sends, as `sigtui` did.
 - **`sigcli survey`, read-only.** Lists containers, services, timers, cron jobs and listening ports per host, and flags moving image tags, missing restart policies, failed services, pending updates and public listeners. Debian and Ubuntu only.
 
 ## 2026-12-03

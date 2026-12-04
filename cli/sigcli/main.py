@@ -8,6 +8,7 @@ import yaml
 
 from . import doctor, health, survey
 from . import fleet as F
+from .remote import Remote
 
 HELP = """sigcli: set up and run a Consigliere fleet from your admin machine.
 
@@ -90,7 +91,8 @@ def take(args, flag, value=False):
 
 
 def emit(data, as_json, text):
-    print(json.dumps(data, indent=2, default=str) if as_json else text)
+    # Text can hold what a host sent, so it is cleaned. JSON output escapes control characters itself.
+    print(json.dumps(data, indent=2, default=str) if as_json else F.clean(text))
 
 
 def fleet_script(path, name, args):
@@ -127,7 +129,7 @@ def cmd_health(args, path, as_json):
     if unknown:
         raise Usage(f"not in the host table: {', '.join(unknown)}")
     heads = {"framework": F.main_head(F.framework_dir(path)), "fleet": F.main_head(path)}
-    remote = F.remote_module(path)
+    remote = Remote(path)
     results = health.collect(names, table, remote, heads)
     emit(results, as_json, health.render(results))
     return health.exit_code(results)
@@ -139,7 +141,7 @@ def cmd_survey(args, path, as_json):
     unknown = [n for n in names if n not in table]
     if unknown:
         raise Usage(f"not in the host table: {', '.join(unknown)}")
-    results = survey.collect(names, F.remote_module(path))
+    results = survey.collect(names, Remote(path))
     emit(results, as_json, survey.render(results))
     return survey.exit_code(results)
 
