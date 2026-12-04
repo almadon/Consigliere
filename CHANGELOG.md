@@ -2,6 +2,10 @@
 
 What changed and why, including reverts. Dates are absolute.
 
+## 2026-12-04 (Muximux and Homarr removed)
+
+- **The `muximux` and `homarr` roles are gone (decision 41).** A host still tagged `util: [muximux]` or `util: [homarr]` is no longer managed for it (with `fleet_tags_strict` on, the run fails until the tag is removed). Their containers keep running and their data stays: stop them by hand. [Cmdr](hosts/roles/cmdr/README.md) is the fleet console.
+
 ## 2026-12-04 (sigcli)
 
 - **`sigcli reconcile`.** Updates hosts now, after naming them and asking; `--check` and `--dry-run` change nothing. Unlike the fleet repo's `reconcile-now.sh`, a failed check or container run is reported as failed (the script took the exit status of `tail`).

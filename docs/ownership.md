@@ -19,7 +19,7 @@ A role that sets something up and then leaves it to the app's own UI is a legiti
 | Observability | The [OpenTelemetry](https://github.com/open-telemetry/opentelemetry-collector-contrib) agent on each host, [Loki](https://github.com/grafana/loki), [VictoriaMetrics](https://github.com/VictoriaMetrics/VictoriaMetrics), [Grafana](https://github.com/grafana/grafana)'s provisioned data sources and dashboards, exposure scans | `otel_agent`, `loki_server`, `victoria_server`, `grafana_server`, `exposure_watch` |
 | Backups | The [Arkeep](https://github.com/arkeep-io/arkeep) server and agents, the [restic](https://github.com/restic/restic) [REST target](https://github.com/restic/rest-server) and mirror | `arkeep_*`, `restic_*` |
 | Security | The [Wazuh](https://github.com/wazuh/wazuh) agents and the manager's kernel setting | `wazuh_*` |
-| Consoles | [Cmdr](../hosts/roles/cmdr/README.md) (the fleet console), [Muximux](https://github.com/mescon/Muximux) tiles, [Homarr](https://github.com/homarr-labs/homarr) and its sign-in gate | `cmdr`, `muximux`, `homarr` |
+| Consoles | [Cmdr](../hosts/roles/cmdr/README.md) (the fleet console) | `cmdr` |
 | Shared services | [Garage](https://garagehq.deuxfleurs.fr) S3, notifications ([Apprise](https://github.com/caronc/apprise), or a relay to [Home Assistant](https://www.home-assistant.io) [Supernotify](https://supernotify.rhizomatics.org.uk)) and run reports, scheduled apt and [Compose](https://docs.docker.com/compose/) updates, [Forgejo runner](https://code.forgejo.org/forgejo/runner) | `garage`, `apprise`, `apt_updates`, `compose_updates`, `forgejo_runner` |
 | Secrets access | Who can decrypt which secret, derived from tags | `config/secrets/`, `scripts/access.sh` in the fleet repo |
 | Platforms | What kind of machine each host is ([Debian](https://www.debian.org), [Ubuntu](https://ubuntu.com), [Alpine](https://alpinelinux.org), Unraid), so a role runs only where it can: capabilities, releases, tool versions, and portable package, repository, service, schedule, boot and download tasks | `hosts/platforms/`, the `platform` role, `os:` and `arch:` in the host table |
@@ -32,7 +32,7 @@ These, and just about everything else running on your host, are managed elsewher
 | Thing | Owner | Consigliere's part |
 |---|---|---|
 | Application stacks (`stacks/`) | **Arcane**, which syncs them from git and owns drift and redeploys | Installs Arcane, never touches the running containers |
-| Edits made in an app's own UI: Grafana dashboards saved in the UI, Muximux tiles you add, Homarr boards | **You, in that app** | Only what is declared is restored; everything else is yours |
+| Edits made in an app's own UI: Grafana dashboards saved in the UI, for example | **You, in that app** | Only what is declared is restored; everything else is yours |
 | Who may sign in, groups, passkeys, OIDC clients | **Your identity provider** (for example [Pocket ID](https://github.com/pocket-id/pocket-id)) | Reads the [OIDC](https://en.wikipedia.org/wiki/OpenID_Connect) client ID and secret from a sops secret |
 | [DNS](https://en.wikipedia.org/wiki/Domain_Name_System) records, registrar settings | **Your DNS provider** | Documents the names; the one automated part is the [ACME](https://en.wikipedia.org/wiki/Automatic_Certificate_Management_Environment) challenge record |
 | Tailscale ACLs, tailnet settings, key expiry | **The Tailscale admin console** | Enrolls the host; never edits the policy |
@@ -63,9 +63,7 @@ The mechanism and rollback for each thing are in the [full table](#full-table).
 | Grafana dashboards saved in the UI | You, in Grafana | Not touched | A UI edit is a deliberate act | Grafana | Grafana's database |
 | Arkeep jobs and repositories | Arkeep's UI | Seeded; the role deploys the server and agents | Schedules are an operator decision | Arkeep | Arkeep's own database |
 | Arcane and the stacks it deploys | Arcane | Consigliere installs Arcane only | Arcane watches `stacks/` and owns drift for them | `stacks/` in git, then Arcane | Git |
-| Muximux tiles | Split: declared tiles are restored, the rest is yours | Declared tiles rewritten; others ignored | See [Muximux README](../hosts/roles/muximux/README.md) | Fleet vars, or Muximux for your own | Git for declared tiles |
 | Cmdr console | This repo | Rewritten every run | A generated view of the host table | `cmdr` role and fleet vars | Stateless |
-| Homarr boards and users | You, in Homarr | Container and gate are managed; boards are not | Boards are personal | Homarr UI | Its appdata volume |
 | Garage buckets and keys | This repo | Declared buckets and keys applied | Names are config | Fleet vars | The data is not backed up by this role |
 | Garage capacity layout | You, once | Manual (`garage layout assign`) | Capacity depends on the disk | Command in the Garage README | Garage's metadata |
 | Forgejo runner registration | You, once | Manual `forgejo-runner register` | A token is minted per runner | Forgejo | Secret `forgejo.runner` |

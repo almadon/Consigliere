@@ -19,7 +19,6 @@ What this project adopts, under which licence, and what it passed over. A licenc
 | [restic](https://github.com/restic/restic), [rest-server](https://github.com/restic/rest-server) | Backups | BSD-2-Clause, VERIFY |
 | [Arcane](https://github.com/getarcaneapp/arcane) | Compose GitOps | VERIFY |
 | [Garage](https://garagehq.deuxfleurs.fr) | S3 object store | AGPL-3.0, VERIFY |
-| [Muximux](https://github.com/mescon/Muximux), [Homarr](https://github.com/homarr-labs/homarr), [Beszel](https://github.com/henrygd/beszel) | Console, dashboard, host monitoring | VERIFY |
 | [Wazuh](https://github.com/wazuh/wazuh) ([wazuh-docker](https://github.com/wazuh/wazuh-docker)) | Security monitoring | VERIFY |
 | [Apprise](https://github.com/caronc/apprise) ([apprise-api](https://github.com/caronc/apprise-api)) | Notifications | BSD-2-Clause, VERIFY |
 | [Supernotify](https://supernotify.rhizomatics.org.uk) ([repo](https://github.com/rhizomatics/supernotify)) | Delivers fleet alerts inside Home Assistant (used by the fleet, not deployed by this repo) | VERIFY |
@@ -89,7 +88,6 @@ Consigliere is mostly glue around other people's software, and none of it would 
 | | [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) | Limits what a container may ask the Docker socket |
 | Containers | [Arcane](https://github.com/getarcaneapp/arcane) | Syncs application stacks from git and manages containers |
 | Consoles | [Cmdr](../hosts/roles/cmdr/README.md) (part of this repo, served by [nginx](https://nginx.org)) | Fleet console, with map outlines from [Natural Earth](https://www.naturalearthdata.com) |
-| | [Muximux](https://github.com/mescon/Muximux), [Homarr](https://github.com/homarr-labs/homarr) | Dashboards of links to your services |
 | Notifications | [Apprise](https://github.com/caronc/apprise) ([API server](https://github.com/caronc/apprise-api)) | One call, many delivery services |
 | Storage | [Garage](https://garagehq.deuxfleurs.fr) ([web UI](https://github.com/khairul169/garage-webui)) | S3-compatible object store |
 | Automation | [Forgejo runner](https://code.forgejo.org/forgejo/runner) | CI jobs for [Forgejo](https://forgejo.org) |
