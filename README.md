@@ -1,8 +1,14 @@
-# Consigliere
+# Welcome to Consigliere!
 
-**A [GitOps](https://en.wikipedia.org/wiki/GitOps) framework that keeps a small-to-medium fleet of hosts converged, each one pulling its own configuration over [Tailscale](https://tailscale.com).**
+*Your partner in c̶r̶i̶m̶e̶ ops.*
 
-***Declare & Chill***
+A declarative framework for cross-platform host **[deployment | configuration | reconciliation | management | observability | alerting ]**. Git-as-SSoT, with no central management server required.
+
+
+## Synopsis
+
+**An Infrastructure-as-Code (Iac) framework that keeps a small-to-medium fleet of hosts converged - each one pulling its own shared and individual configuration from your private fleet repo (PFR), with a management plane over [Tailscale](https://tailscale.com) or another overlay network solution. No public exposure of SSH.**
+
 
 > **Status: in testing.** Used on a real fleet, but the interfaces still move and several roles have not been run on every platform.
 > This project comes with no warranty or guarantee of fitness for any purpose. Use it at your own risk.

@@ -1,15 +1,18 @@
 """Finding the fleet repo and the framework, and reading the fleet's plain (never secret) data."""
 import glob
-import importlib.util
 import os
 import subprocess
-import sys
 
 import yaml
 
 
 class Problem(Exception):
     """Something the user can fix; printed without a traceback."""
+
+
+def clean(value):
+    """Printable text only (keeps newlines and tabs): nothing from outside may carry terminal control codes."""
+    return "".join(c for c in str(value) if c in "\n\t" or c.isprintable())
 
 
 def is_fleet(path):
@@ -72,19 +75,6 @@ def secrets(fleet):
         readers = [names.get(r.get("recipient"), "unknown key") for r in meta.get("age") or []]
         out.append({"name": scope, "encrypted": True, "readers": sorted(readers)})
     return out
-
-
-def remote_module(fleet):
-    """The fleet repo's own connection code (admin key, ssh ports, tailnet), so there is one way to reach hosts."""
-    scripts = os.path.join(fleet, "scripts")
-    path = os.path.join(scripts, "reconcile_now.py")
-    if not os.path.isfile(path):
-        raise Problem(f"{path} is missing: health connects to hosts through the fleet repo's own script")
-    sys.path.insert(0, scripts)
-    spec = importlib.util.spec_from_file_location("reconcile_now", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def main_head(repo):

@@ -82,6 +82,23 @@ class Report(unittest.TestCase):
         again = self.report("ERROR: the pre-check failed; not applying\n", 1, more=False)
         self.assertEqual(len(again), 1, "a failure after a recovery is new and is sent")
 
+    def test_unreachable_host_alerts_on_the_second_run_in_a_row(self):
+        log = "fatal: unable to access 'https://example.invalid/x.git/': Failed to connect\nUNREACHABLE: example.invalid\n"
+        self.assertEqual(self.report(log, 128), [])
+        self.assertEqual(self.report(log, 128), ["alert|can't fetch updates|Could not reach example.invalid, 2 run(s) in a row. Nothing was changed."])
+        self.assertEqual(self.report(log, 128), [], "not repeated at once, although the count grew")
+
+    def test_a_good_run_restarts_the_count(self):
+        log = "UNREACHABLE: example.invalid\n"
+        self.assertEqual(self.report(log, 128), [])
+        self.report("==> Applying\nweb1 : ok=1 changed=0 unreachable=0 failed=0\n", 0, more=False)
+        self.assertEqual(self.report(log, 128), [])
+
+    def test_another_failure_between_restarts_the_count(self):
+        self.assertEqual(self.report("UNREACHABLE: example.invalid\n", 128), [])
+        self.assertEqual(len(self.report("ERROR: the pre-check failed; not applying\n", 1)), 1)
+        self.assertEqual(self.report("UNREACHABLE: example.invalid\n", 128), [])
+
     def test_error_without_a_task(self):
         sent = self.report("ERROR: the pre-check failed; not applying\n", 1)
         self.assertEqual(sent, ["alert|update FAILED|ERROR: the pre-check failed; not applying"])

@@ -16,15 +16,12 @@ from textual.widgets import DataTable, Footer, Header, Static, TabbedContent, Ta
 
 from . import doctor, health
 from . import fleet as F
+from .fleet import clean
+from .remote import Remote
 
 STYLE = {health.FAILING: "bold red", health.UNKNOWN: "bold magenta", health.WARN: "yellow", health.OK: "green",
          doctor.MISSING: "bold red", doctor.OPTIONAL: "yellow", "not checked": "dim"}
 TABS = ("health", "hosts", "routes", "secrets", "setup")
-
-
-def clean(value):
-    """Printable text only (keeps newlines and tabs): nothing from outside may carry terminal control codes."""
-    return "".join(c for c in str(value) if c in "\n\t" or c.isprintable())
 
 
 def plain(value, style=""):
@@ -126,10 +123,10 @@ class SigTui(App):
         try:
             table = F.hosts(self.fleet_path)
             heads = self.heads or {"framework": F.main_head(F.framework_dir(self.fleet_path)), "fleet": F.main_head(self.fleet_path)}
-            remote = self.remote or F.remote_module(self.fleet_path)
+            remote = self.remote or Remote(self.fleet_path)
             results = health.collect(list(table), table, remote, heads)
             self.call_from_thread(self.show_health, results, None)
-        except (Exception, SystemExit) as e:  # noqa: BLE001  (the fleet's connection script exits on some errors)
+        except Exception as e:  # noqa: BLE001  (anything that goes wrong is shown, not a dead screen)
             self.call_from_thread(self.show_health, None, str(e) or type(e).__name__)
 
     def show_health(self, results, error):

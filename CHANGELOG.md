@@ -2,6 +2,15 @@
 
 What changed and why, including reverts. Dates are absolute.
 
+## 2026-12-04 (sigcli)
+
+- **`sigcli` connects with its own code and trusts hosts less (decision 40).** It no longer runs the fleet repo's `reconcile_now.py`. Agent, X11 and port forwarding are off for its connections, and the command line now removes control characters a host sends, as `sigtui` did.
+- **`sigcli survey`, read-only.** Lists containers, services, timers, cron jobs and listening ports per host, and flags moving image tags, missing restart policies, failed services, pending updates and public listeners. Debian and Ubuntu only.
+
+## 2026-12-03
+
+- **A short network problem no longer alerts.** A git fetch or clone is tried 3 times, 20 seconds apart. If the repository host still cannot be reached, the first run stays quiet and the second in a row sends `can't fetch updates`, naming the host. Other failures alert at once, as before. A host that stays cut off is now reported one run later (about 20 minutes).
+
 ## 2026-12-01
 
 - **`sigtui`, read-only (decision 36).** `sigtui` or `sigcli tui`: health, hosts, routes, secret names and setup checks on screen. No host is contacted until asked, text from hosts is shown as plain text, and nothing is changed. Needs the `tui` extra (Textual).

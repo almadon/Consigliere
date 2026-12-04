@@ -22,4 +22,4 @@ sigtui = "sigcli.main:tui_main"
 packages = ["sigcli"]
 
 [tool.setuptools.package-data]
-sigcli = ["probe.sh"]
+sigcli = ["probe.sh", "survey.sh"]

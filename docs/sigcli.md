@@ -1,7 +1,7 @@
 # sigcli and sigtui: design
 
 **Status on 2026-12-01.** Phase 1 (one-command certificates and a check for missing secrets) is in the fleet scripts and the template. Phase 2, the
-read-only commands, is built, and so is a first `sigtui` that only looks: see [cli/README.md](../cli/README.md). Everything else here is still a proposal. The order of what is left changed on the same day (decision 36).
+read-only commands, is built, and so is a first `sigtui` that only looks: see [cli/README.md](../cli/README.md). Everything else here is still a proposal. The order of what is left changed on the same day (decision 39).
 
 ## What they are for
 
@@ -154,7 +154,7 @@ unreachable hosts are listed, and any failure gives a non-zero exit. `sigtui` ne
 
 ## Phases
 
-**Order from 2026-12-01 (decision 36):** a read-only `sigtui` (built), then phase 4 (shared code moves into the framework, in small tested steps), then phase 3 (commands that change things), then the rest of phase 5 (`sigtui` wizards). The table keeps the original numbers.
+**Order from 2026-12-01 (decision 39):** a read-only `sigtui` (built), then phase 4 (shared code moves into the framework, in small tested steps), then phase 3 (commands that change things), then the rest of phase 5 (`sigtui` wizards). The table keeps the original numbers.
 
 | Phase | Delivers | Done when |
 |---|---|---|
