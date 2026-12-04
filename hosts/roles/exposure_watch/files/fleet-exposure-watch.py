@@ -49,8 +49,15 @@ class Unreliable(Exception):
 FLOOD = 200          # more open ports than this on one address is not a service list, it is something answering for everything
 
 
-def run_nmap(cmd):
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=4 * 3600)
+def run_nmap(cmd, deadline=None):
+    """Run nmap, stopping it at `deadline` (time.monotonic seconds): one address must not use up the time the others need."""
+    left = 4 * 3600 if deadline is None else deadline - time.monotonic()
+    if left <= 0:
+        raise Unreliable("over the time limit for one address")
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=left)
+    except subprocess.TimeoutExpired:
+        raise Unreliable("over the time limit for one address") from None
     # nmap exits 0 and reports a host with no ports when it gives up on it (<host timedout="true">): that is a failed scan, never "nothing open"
     timed_out = "due to host timeout" in p.stdout + p.stderr
     try:
@@ -67,24 +74,24 @@ def nmap_base(ip, cfg, rate, timeout):
     return base + (["-6"] if is_v6(ip) else [])
 
 
-def sweep(ip, cfg, rate, target=None):
+def sweep(ip, cfg, rate, target=None, deadline=None):
     t = target or {}
     spec = str(t.get("tcp_ports", cfg.get("tcp_ports", "-")))
     # "top1000" (any number) = nmap's most common ports, for a target whose provider throttles a full sweep; otherwise an nmap port list ("-" = all)
     which = ["--top-ports", spec[3:]] if spec.startswith("top") and spec[3:].isdigit() else ["-p", spec]
     cmd = nmap_base(ip, cfg, rate, t.get("host_timeout", cfg.get("host_timeout", "60m"))) + ["-sT" if os.geteuid() != 0 else "-sS"] + which + [ip]
-    found = parse_nmap(run_nmap(cmd), "tcp")
+    found = parse_nmap(run_nmap(cmd, deadline), "tcp")
     if len(found) > FLOOD:
         raise Unreliable(f"{len(found)} ports answered: something upstream is answering for the whole address (scan protection?)")
     return found
 
 
-def verify(ip, cfg, ports):
+def verify(ip, cfg, ports, deadline=None):
     """Probe what the sweep found again, slowly, on its own: a port that only 'opened' under load is dropped."""
     if not ports:
         return set()
     cmd = nmap_base(ip, cfg, 25, "10m") + ["-sS" if os.geteuid() == 0 else "-sT", "-p", ",".join(str(p) for p in sorted(ports)), ip]
-    return parse_nmap(run_nmap(cmd), "tcp")
+    return parse_nmap(run_nmap(cmd, deadline), "tcp")
 
 
 def routable(ip):
@@ -104,9 +111,12 @@ def scan(ip, cfg, target=None):
     rate = int((target or {}).get("max_rate", cfg.get("max_rate", 300)))
     last = ""
     tcp = None
-    for r in (rate, max(20, rate // 5)):                 # one retry, five times slower
+    deadline = time.monotonic() + 60 * float(cfg.get("address_minutes", 60))
+    rates = (rate, max(20, rate // 5))                   # one retry, five times slower
+    for n, r in enumerate(rates):
+        until = time.monotonic() + (deadline - time.monotonic()) / (len(rates) - n)      # the first try leaves time for the second
         try:
-            tcp = verify(ip, cfg, sweep(ip, cfg, r, target))
+            tcp = verify(ip, cfg, sweep(ip, cfg, r, target, until), until)
             break
         except Unreliable as e:
             last = str(e)
@@ -116,7 +126,7 @@ def scan(ip, cfg, target=None):
     ports = {"tcp": tcp, "udp": set()}
     if cfg.get("udp_ports"):
         cmd = nmap_base(ip, cfg, rate, "20m") + ["-sU", "-p", ",".join(str(p) for p in cfg["udp_ports"]), ip]
-        ports["udp"] |= parse_nmap(run_nmap(cmd), "udp")
+        ports["udp"] |= parse_nmap(run_nmap(cmd, deadline), "udp")
     return ports
 
 
@@ -235,6 +245,7 @@ def main(argv):
                     notify(f"Exposure scan could not be trusted: {t['name']} {ip}", str(e)[:300])
                     state[fid] = {"first_seen": now if rec is None else rec["first_seen"], "last_alert": now, "target": t["name"], "ip": ip,
                                   "finding": {"kind": "scan-failed", "proto": "", "port": 0, "severity": "warn"}}
+                    save_json(STATE, state)                  # at once: a run that is stopped later must not send this again
                 continue
             if a.learn:
                 learn.setdefault(t["name"], {"ips": [], "tcp": set(), "udp": set()})
@@ -261,6 +272,8 @@ def main(argv):
                     what = f"{f['kind']} {f['proto']}/{f['port']}" if f["port"] else f"{f['kind']} {f.get('note', '')}"
                     notify(f"Exposure: {t['name']} {ip}", f"{what} ({'new' if new else 'still open after a week'}); declared ports tcp={t.get('tcp', [])}")
                     rec["last_alert"] = now
+            if not a.dry_run:
+                save_json(STATE, state)
     if a.learn:
         print("# Open now (review: anything here you did not mean to expose is a finding, not a baseline)")
         for name, d in learn.items():
