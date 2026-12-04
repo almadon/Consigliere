@@ -2,6 +2,10 @@
 
 What changed and why, including reverts. Dates are absolute.
 
+## 2026-12-04 (sigcli)
+
+- **`sigcli survey`, read-only.** Lists containers, services, timers, cron jobs and listening ports per host, and flags moving image tags, missing restart policies, failed services, pending updates and public listeners. Debian and Ubuntu only.
+
 ## 2026-12-03
 
 - **A short network problem no longer alerts.** A git fetch or clone is tried 3 times, 20 seconds apart. If the repository host still cannot be reached, the first run stays quiet and the second in a row sends `can't fetch updates`, naming the host. Other failures alert at once, as before. A host that stays cut off is now reported one run later (about 20 minutes).

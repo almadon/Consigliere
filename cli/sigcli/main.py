@@ -6,7 +6,7 @@ import sys
 
 import yaml
 
-from . import doctor, health
+from . import doctor, health, survey
 from . import fleet as F
 
 HELP = """sigcli: set up and run a Consigliere fleet from your admin machine.
@@ -18,6 +18,7 @@ LOOK (changes nothing in your fleet or on your hosts)
   doctor                      is this machine ready? tools, keys, repos
   check [--strict]            run the fleet repo's checks
   health [HOST...]            are hosts up to date and their runs succeeding?
+  survey [HOST...]            what runs on hosts, and what stands out
   host list                   the host table
   host show HOST              one host's entry and the secrets it can read
   route list [HOST]           routes and the files that define them
@@ -32,7 +33,7 @@ NOT BUILT YET (use the fleet repo's scripts/ for now)
 
 OPTIONS
   --fleet PATH    fleet repo (default: SIG_FLEET, else found from this folder)
-  --json          machine-readable output (doctor, health, host, secret list)
+  --json          machine-readable output (doctor, health, survey, host, secret)
   --help          this text, or help for a command
 
 EXAMPLES
@@ -53,6 +54,10 @@ COMMANDS = {
               "close to expiry. It changes nothing on hosts. It fetches from both repos' remotes to\nlearn what main is. Anything it cannot "
               "read is 'unknown', never healthy.\n\nExit 0: nothing failing or unknown (warnings allowed). 1: something is failing.\n"
               "3: nothing failing, but something unknown. 2: sigcli could not run.\n\nExample: sigcli health web1",
+    "survey": "sigcli survey [HOST...] [--json]\n\nLists what runs on each host (containers, services, timers, cron, listening ports) and flags what stands out:\n"
+              "moving image tags, no restart policy, failed services, pending updates, public listeners. Debian and Ubuntu\n"
+              "hosts only so far. It changes nothing and never reads environment values. The result describes your fleet:\n"
+              "keep it out of public places.\n\nExit 0: every host surveyed in full. 3: something could not be read. 2: sigcli could not run.\n\nExample: sigcli survey web1 --json",
     "host": "sigcli host list [--json]\nsigcli host show HOST [--json]\n\nReads config/inventory/hosts.yml.\n\nExample: sigcli host show web1",
     "route": "sigcli route list [HOST]\n\nRuns the fleet repo's scripts/routes.sh.\n\nExample: sigcli route list web1",
     "tui": "sigcli tui   (or: sigtui)\n\nThe terminal interface: health, hosts, routes, secret names and setup checks. In this version it only\n"
@@ -126,6 +131,17 @@ def cmd_health(args, path, as_json):
     results = health.collect(names, table, remote, heads)
     emit(results, as_json, health.render(results))
     return health.exit_code(results)
+
+
+def cmd_survey(args, path, as_json):
+    table = F.hosts(path)
+    names = [a.lower() for a in args] or list(table)
+    unknown = [n for n in names if n not in table]
+    if unknown:
+        raise Usage(f"not in the host table: {', '.join(unknown)}")
+    results = survey.collect(names, F.remote_module(path))
+    emit(results, as_json, survey.render(results))
+    return survey.exit_code(results)
 
 
 def cmd_host(args, path, as_json):
@@ -203,7 +219,7 @@ def run(argv):
         if rest[:1] != ["list"] or len(rest) > 2:
             raise Usage("use: sigcli route list [HOST]")
         return fleet_script(path, "routes.sh", rest[1:])
-    return {"health": cmd_health, "host": cmd_host, "secret": cmd_secret}[command](rest, path, as_json)
+    return {"health": cmd_health, "survey": cmd_survey, "host": cmd_host, "secret": cmd_secret}[command](rest, path, as_json)
 
 
 def main(argv=None):

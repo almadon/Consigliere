@@ -1,6 +1,6 @@
 # sigcli
 
-Set up and run a [Consigliere](../README.md) fleet from your admin machine. **This version only looks:** `doctor`, `check`, `health` and lists, as commands (`sigcli`) and on screen (`sigtui`). Design and plan: [docs/sigcli.md](../docs/sigcli.md).
+Set up and run a [Consigliere](../README.md) fleet from your admin machine. **This version only looks:** `doctor`, `check`, `health`, `survey` and lists, as commands (`sigcli`) and on screen (`sigtui`). Design and plan: [docs/sigcli.md](../docs/sigcli.md).
 
 ## Install
 
@@ -23,6 +23,10 @@ It needs Python 3.11 or newer and PyYAML. Run `sigcli` inside your fleet repo, o
 - `check` and `route list` run your fleet repo's own `scripts/preflight.sh` and `scripts/routes.sh`, which have their own needs (`sigcli doctor` lists them).
 - `health` reaches hosts with your fleet repo's `scripts/reconcile_now.py` (the admin SSH key, custom ports, the tailnet). It runs [a read-only script](sigcli/probe.sh) on each host.
 - `health` fetches from both repos' remotes to learn what `main` is. It changes no branch or file.
+
+## Survey
+
+`sigcli survey` is step 1 of [fleet adoption](../docs/fleet-adoption.md): it lists what runs on each host and flags what stands out. It runs [a read-only script](sigcli/survey.sh) that never asks for environment values. Debian and Ubuntu hosts only so far; others are reported as not surveyed. The output describes your fleet, so keep it out of public places.
 
 ## What health does not see
 
