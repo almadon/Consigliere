@@ -10,7 +10,7 @@ exempt:
   safe_apply: "this is the mechanism itself"
   platform: "provides the package, service and schedule building blocks; the role that calls them owns the change"
 
-pending_limit: 25
+pending_limit: 23
 
 # None of these has been reviewed for conversion yet. The groups are the order to take them in.
 pending:
@@ -35,9 +35,7 @@ pending:
   cmdr: "service: not converted"
   garage: "service: not converted"
   grafana_server: "service: not converted"
-  homarr: "service: not converted"
   loki_server: "service: not converted"
-  muximux: "service: not converted"
   pbs_server: "service: not converted"
   restic_server: "service: not converted"
   semaphore_server: "service: not converted"

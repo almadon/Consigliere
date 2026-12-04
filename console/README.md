@@ -1,7 +1,6 @@
 # Consigliere console
 
-> **Optional.** The fleet's default console is now the `muximux` role (a Muximux dashboard built from fleet
-> variables; see `hosts/roles/muximux/README.md`). This Next.js app is kept for people who want per-machine
+> **Optional.** The fleet's console is the [`cmdr`](../hosts/roles/cmdr/README.md) role. This Next.js app is kept for people who want per-machine
 > widgets backed by Outline.
 
 The bespoke fleet webUI - a tile grid, one tile per machine, with

@@ -67,7 +67,7 @@ Everything the roles install is multi-architecture, checked against the registri
 |---|---|---|
 | sops (pinned binary + checksum in `install-sops.sh`), Docker's apt repo, Tailscale's apt repo | yes | yes |
 | OpenTelemetry Collector `.deb` (`otel_agent`) | yes | yes (selected from `ansible_facts['architecture']`) |
-| Arkeep agent, Beszel agent, Arcane agent, restic REST server, Muximux, Garage + web UI, Loki, Traefik, nginx | yes | yes |
+| Arkeep agent, Beszel agent, Arcane agent, restic REST server, Garage + web UI, Loki, Traefik, nginx | yes | yes |
 | Mailflow (`mailflow-frontend`, `mailflow-backend`), PostgreSQL 16, Redis 7 | yes | yes |
 
 Re-check an image before you add it: `docker manifest inspect <image:tag> | grep architecture`; a single-architecture image will not run on an ARM host.
