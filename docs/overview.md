@@ -2,18 +2,6 @@
 
 ***Declare & Chill***
 
-Consigliere is a [GitOps](https://en.wikipedia.org/wiki/GitOps) [Infrastructure as Code](https://en.wikipedia.org/wiki/Infrastructure_as_code) (IaC) framework for a small-to-medium fleet of hosts across a variety of operating systems, connected by a [Tailscale](https://tailscale.com) network (a [tailnet](https://tailscale.com/kb/1136/tailnet)). The major focus is [Linux](https://en.wikipedia.org/wiki/Linux), with less on [macOS](https://en.wikipedia.org/wiki/MacOS) and [Windows](https://en.wikipedia.org/wiki/Microsoft_Windows). [BSD](https://en.wikipedia.org/wiki/Berkeley_Software_Distribution) is not supported yet.
-
-It sets itself apart with a deliberately primitive, statically timed, **[pull-based](https://en.wikipedia.org/wiki/Pull_technology) and serverless** approach: there is no control server of its own, only your git host and Tailscale. Instead of a central system pushing [configuration](https://en.wikipedia.org/wiki/Configuration_management) out, each host is responsible for pulling changes from your configuration repository and adopting them. The idea is closer to the periodic refresh of [Group Policy](https://en.wikipedia.org/wiki/Group_Policy) than to a push-based pipeline, with a git repository where the domain controller would be.
-
----
-
-Duplicate the [`consigliere-fleet-template`](https://github.com/almadon/consigliere-fleet-template) (*Use this template*; **set to private**), then adjust it to define the properties and functionality of your machines. This private repo describes what your fleet should be: its [*single source of truth*](https://en.wikipedia.org/wiki/Single_source_of_truth).
-
-After the initial bootstrap, each host pulls that description on a timer (every 20 minutes by default), compares itself with it, and corrects the difference, with no central server pushing changes.
-
-Made a bad change? There are several nets. When a repository has changed, a check pass runs first, and a failing check stops the run before anything is applied. Roles that use [`safe_apply`](../hosts/roles/safe_apply/README.md) (today `otel_agent`, `forgejo_runner`, `notify_relay` and `zwave_js_ui`; others are to follow) put the last good configuration back when a service does not come back healthy. With notifications set up, a failed run alerts you.
-
 > **Status: in testing.** Used on a real fleet, but the interfaces still move and several roles have not been run on every platform.
 > This project comes with no warranty or guarantee of fitness for any purpose. Use it at your own risk.
 
@@ -22,6 +10,16 @@ Made a bad change? There are several nets. When a repository has changed, a chec
 <p align="center">
   <img src="images/layers.svg" alt="The six layers of Consigliere, from git at the top to applications at the bottom, with Tailscale on the left and drift checking on the right" width="100%">
 </p>
+
+Consigliere is a [GitOps](https://en.wikipedia.org/wiki/GitOps) [Infrastructure as Code](https://en.wikipedia.org/wiki/Infrastructure_as_code) (IaC) framework for a small-to-medium fleet of hosts across a variety of operating systems, connected by a [Tailscale](https://tailscale.com) network (a [tailnet](https://tailscale.com/kb/1136/tailnet)). The major focus is [Linux](https://en.wikipedia.org/wiki/Linux), with less on [macOS](https://en.wikipedia.org/wiki/MacOS) and [Windows](https://en.wikipedia.org/wiki/Microsoft_Windows). [BSD](https://en.wikipedia.org/wiki/Berkeley_Software_Distribution) is not supported yet.
+
+It sets itself apart with a deliberately primitive, statically timed, **[pull-based](https://en.wikipedia.org/wiki/Pull_technology) and serverless** approach: there is no control server of its own, only your git host and Tailscale. Instead of a central system pushing [configuration](https://en.wikipedia.org/wiki/Configuration_management) out, each host is responsible for pulling changes from your configuration repository and adopting them. The idea is closer to the periodic refresh of [Group Policy](https://en.wikipedia.org/wiki/Group_Policy) than to a push-based pipeline, with a git repository where the domain controller would be.
+
+Duplicate the [`consigliere-fleet-template`](https://github.com/almadon/consigliere-fleet-template) (*Use this template*; **set to private**), then adjust it to define the properties and functionality of your machines. This private repo describes what your fleet should be: its [*single source of truth*](https://en.wikipedia.org/wiki/Single_source_of_truth).
+
+After the initial bootstrap, each host pulls that description on a timer (every 20 minutes by default), compares itself with it, and corrects the difference, with no central server pushing changes.
+
+Made a bad change? There are several nets. When a repository has changed, a check pass runs first, and a failing check stops the run before anything is applied. Roles that use [`safe_apply`](../hosts/roles/safe_apply/README.md) (today `otel_agent`, `forgejo_runner`, `notify_relay` and `zwave_js_ui`; others are to follow) put the last good configuration back when a service does not come back healthy. With notifications set up, a failed run alerts you.
 
 ## What it does
 
