@@ -10,6 +10,8 @@ What changed and why, including reverts. Dates are absolute.
 
 ## 2026-12-04 (documentation)
 
+- Added `SECURITY.md`, saying how to report a vulnerability, and the wordmark from the brand kit at the top of the README.
+
 - The README, getting started, security and state pages were rewritten as plainer prose following conformIT's writing and visual style, with commands shown for the first steps. Stale statements were corrected, and the security page now says that a compromised host can read the whole fleet repo.
 
 ## 2026-12-04

@@ -1,6 +1,6 @@
 # Security
 
-This page says what Consigliere trusts, how it protects secrets and where its limits are. There is no `SECURITY.md` or private reporting channel for vulnerabilities yet.
+This page says what Consigliere trusts, how it protects secrets and where its limits are. To report a vulnerability, see [SECURITY.md](../SECURITY.md).
 
 ## What trusts what
 

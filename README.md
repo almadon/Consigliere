@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/wordmark-for-dark.svg">
+    <img src="docs/images/wordmark-for-light.svg" alt="Consigliere, with a small fedora resting on the first letter i" width="440">
+  </picture>
+</p>
+
 # Welcome to Consigliere!
 
 *Your partner in c̶r̶i̶m̶e̶ ops.*
@@ -89,7 +96,7 @@ The groups below match the sidebar on [the documentation site](https://almadon.d
 | Section | Pages |
 |---|---|
 | Overview | [What Consigliere is and how it fits together](docs/overview.md) |
-| Concepts | [Architecture](docs/architecture.md) · [Ownership](docs/ownership.md) · [Security](docs/security.md) · [Platforms](docs/platforms.md) |
+| Concepts | [Architecture](docs/architecture.md) · [Ownership](docs/ownership.md) · [Security](docs/security.md) · [Reporting a vulnerability](SECURITY.md) · [Platforms](docs/platforms.md) |
 | Guides | [Getting started](docs/getting-started.md) · [Proxmox VE](docs/proxmox-host.md) · [Windows](docs/windows-host.md) · [Coordination server](docs/coordination-server.md) · [Alpine](hosts/bootstrap/alpine/README.md) · [Unraid](hosts/bootstrap/unraid/README.md) |
 | Reference | [Command line](docs/cli-reference.md) · [sigcli](cli/README.md) · [sigcli design](docs/sigcli.md) · [Fleet adoption design](docs/fleet-adoption.md) · [Console](console/README.md) · [Platform profiles](hosts/platforms/README.md) |
 | Roles | [Role library](docs/roles.md) |

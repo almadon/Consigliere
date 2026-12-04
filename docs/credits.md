@@ -100,6 +100,10 @@ Consigliere is mostly glue around other people's software, and none of it would 
 
 These are not deployed by this repo. The framework can talk to them: [Home Assistant](https://www.home-assistant.io) with [Supernotify](https://supernotify.rhizomatics.org.uk) for alerts, and [Pocket ID](https://github.com/pocket-id/pocket-id) for sign-in.
 
+### The wordmark
+
+The lettering in `docs/images/wordmark-*.svg` is drawn from [Playfair Display](https://github.com/clauseggers/Playfair-Display), licensed under the SIL Open Font License (VERIFY at the version used).
+
 ### Building it
 
 [ansible-lint](https://github.com/ansible/ansible-lint), [yamllint](https://github.com/adrienverge/yamllint) and [ShellCheck](https://www.shellcheck.net) keep the code honest, [conformIT](https://github.com/almadon/conformIT) is the engineering standard, and [Claude Code](https://claude.com/claude-code) assists with the work.
