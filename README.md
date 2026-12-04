@@ -52,7 +52,7 @@ The groups below match the sidebar on [the documentation site](https://almadon.d
 | Overview | [What Consigliere is and how it fits together](docs/overview.md) |
 | Concepts | [Architecture](docs/architecture.md) · [Ownership](docs/ownership.md) · [Security](docs/security.md) · [Platforms](docs/platforms.md) |
 | Guides | [Getting started](docs/getting-started.md) · [Proxmox VE](docs/proxmox-host.md) · [Windows](docs/windows-host.md) · [Coordination server](docs/coordination-server.md) · [Alpine](hosts/bootstrap/alpine/README.md) · [Unraid](hosts/bootstrap/unraid/README.md) |
-| Reference | [Command line](docs/cli-reference.md) · [sigcli](cli/README.md) · [sigcli design](docs/sigcli.md) · [Console](console/README.md) · [Platform profiles](hosts/platforms/README.md) |
+| Reference | [Command line](docs/cli-reference.md) · [sigcli](cli/README.md) · [sigcli design](docs/sigcli.md) · [Fleet adoption design](docs/fleet-adoption.md) · [Console](console/README.md) · [Platform profiles](hosts/platforms/README.md) |
 | Roles | [Role library](docs/roles.md) |
 | Windows roles | [baseline](windows/roles/baseline/README.md) · [ssh](windows/roles/ssh/README.md) · [tailscale](windows/roles/tailscale/README.md) |
 | Stacks | [About stacks](stacks/README.md) · [MailFlow](stacks/mailflow/README.md) · [Wazuh](stacks/wazuh/README.md) |
