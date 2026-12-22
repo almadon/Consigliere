@@ -72,7 +72,10 @@
       service_options:
         - Nice=10
         # Room for every address to use its whole time limit, so a slow one never stops the ones after it.
-        - "TimeoutStartSec={{ (exposure_watch_targets | map(attribute='ips') | map('length') | sum) * (exposure_watch_address_minutes | int) + 30 }}min"
+        # Each may also wait for, and run, a second probe (up to 10 minutes) of a newly found port.
+        - >-
+          TimeoutStartSec={{ (exposure_watch_targets | map(attribute='ips') | map('length') | sum)
+          * ((exposure_watch_address_minutes | int) + (((exposure_watch_confirm_delay | int) // 60 + 11) if (exposure_watch_confirm_delay | int) > 0 else 0)) + 30 }}min
         - ProtectHome=true
         - PrivateTmp=true
         - ProtectSystem=strict
