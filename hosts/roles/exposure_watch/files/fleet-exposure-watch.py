@@ -6,7 +6,7 @@ For every target (a host's public IPs and the ports it is SUPPOSED to expose):
   1. an active TCP scan (nmap, all ports) from this host, which must be outside the target's own network;
   2. what Shodan already knows (the API with a key, else the free InternetDB).
 A port that is open but not declared (or seen by Shodan but not declared) is a finding; a declared port that is closed is
-reported as a warning. New findings are notified once (fleet-notify), repeated weekly while they persist, and a note is sent when
+reported as a warning. A port the scan newly finds open is probed again after a delay and alerts only if it still answers. New findings are notified once (fleet-notify), repeated weekly while they persist, and a note is sent when
 they clear. Everything is logged as JSON lines (the journal, so Loki) and kept in a state file and a last report.
 
   fleet-exposure-watch                run everything and notify
@@ -196,6 +196,38 @@ def evaluate(target, ip, scanned, shod):
     return out
 
 
+def finding_id(name, ip, f):
+    return f"{name}|{ip}|{f['kind']}|{f['proto']}|{f['port']}|{f.get('note', '')}"
+
+
+def confirm(name, ip, cfg, findings, state):
+    """Probe a newly found open port again after a delay. One that no longer answers is downgraded to `info`, so it does not alert: some providers
+    answer for ports that nothing listens on. A port already alerted is left alone, and a probe that cannot run leaves the alert standing."""
+    delay = int(cfg.get("confirm_delay", 600))
+    pending = [f for f in findings if f["kind"] == "unexpected-open" and not state.get(finding_id(name, ip, f), {}).get("last_alert")]
+    if delay <= 0 or not pending:
+        return
+    log("confirm_wait", target=name, ip=ip, ports=sorted(f["port"] for f in pending), seconds=delay)
+    time.sleep(delay)
+    for proto in ("tcp", "udp"):
+        again = [f for f in pending if f["proto"] == proto]
+        if not again:
+            continue
+        ports = {f["port"] for f in again}
+        try:
+            if proto == "tcp":
+                still = verify(ip, cfg, ports)
+            else:
+                cmd = nmap_base(ip, cfg, 25, "10m") + ["-sU", "-p", ",".join(str(p) for p in sorted(ports)), ip]
+                still = parse_nmap(run_nmap(cmd), "udp")
+        except Exception as e:  # noqa: BLE001 - could not check: better a false alarm than a silent opening
+            log("confirm_failed", target=name, ip=ip, proto=proto, error=str(e)[:200])
+            continue
+        for f in again:
+            if f["port"] not in still:
+                f.update(severity="info", unconfirmed=True, note=f"seen once, no answer {delay} seconds later")
+
+
 def notify(title, body):
     exe = shutil.which("fleet-notify")
     if not exe:
@@ -255,12 +287,16 @@ def main(argv):
                 continue
             shod = shodan(ip, key) if cfg.get("shodan", True) else None
             findings = evaluate(t, ip, scanned, shod)
+            confirm(t["name"], ip, cfg, findings, state)
             report["targets"].setdefault(t["name"], {})[ip] = {"open_tcp": sorted(scanned["tcp"]), "open_udp": sorted(scanned["udp"]),
                                                                "findings": findings}
             log("scanned", target=t["name"], ip=ip, open_tcp=sorted(scanned["tcp"]), open_udp=sorted(scanned["udp"]), findings=len(findings),
                 finding_list=[{"kind": f["kind"], "proto": f["proto"], "port": f["port"], "severity": f["severity"], "note": f.get("note", "")} for f in findings])
             for f in findings:
-                fid = f"{t['name']}|{ip}|{f['kind']}|{f['proto']}|{f['port']}|{f.get('note', '')}"
+                if f.get("unconfirmed"):                        # logged and reported, never remembered: if it comes back it is new again
+                    log("finding", target=t["name"], ip=ip, new=True, **f)
+                    continue
+                fid = finding_id(t["name"], ip, f)
                 seen_ids.add(fid)
                 rec = state.get(fid)
                 new = rec is None

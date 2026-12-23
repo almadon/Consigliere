@@ -20,6 +20,10 @@ than 200 ports open on one address), retries five times slower, re-probes whatev
 "opened" under load is dropped), and if there is still no trustworthy answer it reports `scan unreliable` (notified once a week while it persists) and never
 "nothing open". One address gets at most `exposure_watch_address_minutes` (60), retry included, and the state is saved after each address, so a slow target neither stops the ones after it nor repeats an alert already sent. A target may set its own `max_rate`, `tcp_ports` and `host_timeout`: a provider that throttles scans (Empros's answers every SYN once a sweep is fast, and drops replies at any rate) gets `tcp_ports: top1000` and a low rate, and Shodan covers the long tail.
 
+**A newly found open port is checked twice.** It waits `exposure_watch_confirm_delay` seconds (600) and probes the port again. Only a port that
+still answers alerts; one that does not is logged and listed in the report as `info` ("seen once"). If the second probe cannot run, the alert is sent.
+The cost: an opening that lasts less than the delay, or a reply the provider drops on the second probe, does not alert on that run. `0` turns this off.
+
 Findings: an open port that is not declared (`alert`), a known vulnerability on an address (`alert`), a declared port that is closed (`warn`), a port
 Shodan lists that the scan did not see (`info`). New alerts and warnings are sent once through `fleet-notify` (a note when one clears only with `exposure_watch_notify_cleared`), repeated weekly while
 they persist, and a note is sent when they clear. Every scan and finding is a JSON line in the journal (so Loki); the last result is

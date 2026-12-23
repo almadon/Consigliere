@@ -65,5 +65,51 @@ class TimeLimit(unittest.TestCase):
         self.assertEqual(sent, ["Exposure scan could not be trusted: slow 192.0.2.1"], "sent once, although the run was killed both times")
 
 
+class Confirm(unittest.TestCase):
+    def setUp(self):
+        self.ew = load()
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.ew.log = lambda *a, **k: None
+        conf = os.path.join(self.tmp, "conf.json")
+        with open(conf, "w") as fh:
+            json.dump({"shodan": False, "confirm_delay": 600, "targets": [{"name": "web", "ips": ["192.0.2.1"], "tcp": [443]}]}, fh)
+        self.ew.CONF, self.ew.STATE, self.ew.REPORT = conf, os.path.join(self.tmp, "state.json"), os.path.join(self.tmp, "report.json")
+        self.sent, self.waits, self.probes = [], [], []
+        self.ew.routable = lambda ip: True
+        self.ew.notify = lambda title, body: self.sent.append(body)
+        self.ew.scan = lambda ip, cfg, target=None: {"tcp": {443, 3000}, "udp": set()}
+
+    def run_with(self, second):
+        def verify(ip, cfg, ports, deadline=None):
+            self.probes.append(sorted(ports))
+            if isinstance(second, Exception):
+                raise second
+            return second
+
+        self.ew.verify = verify
+        with mock.patch.object(self.ew.time, "sleep", self.waits.append):
+            self.assertEqual(self.ew.main([]), 0)
+        with open(self.ew.REPORT) as fh:
+            return json.load(fh)["targets"]["web"]["192.0.2.1"]["findings"]
+
+    def test_a_port_that_does_not_answer_again_is_not_sent_or_remembered(self):
+        findings = self.run_with(set())
+        self.assertEqual((self.sent, self.waits, self.probes), ([], [600], [[3000]]))
+        self.assertEqual([(f["port"], f["severity"]) for f in findings], [(3000, "info")])
+        self.run_with({3000})
+        self.assertEqual(len(self.sent), 1)
+        self.assertIn("(new)", self.sent[0], "an earlier unconfirmed sighting does not make it an old finding")
+
+    def test_a_port_that_stays_open_alerts_once_and_is_not_probed_again(self):
+        self.run_with({3000})
+        self.run_with({3000})
+        self.assertEqual((len(self.sent), self.waits), (1, [600]))
+
+    def test_the_alert_is_sent_when_the_second_probe_cannot_run(self):
+        self.run_with(RuntimeError("nmap failed"))
+        self.assertEqual(len(self.sent), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
