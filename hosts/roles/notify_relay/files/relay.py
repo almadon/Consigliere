@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # Managed by Ansible (hosts/roles/notify_relay) -- edits here get overwritten on the next reconciliation run.
-"""The notification relay: takes an alert from a fleet host and hands it to Home Assistant's Supernotify (decision 31).
+"""The notification relay: takes an alert from a fleet host and hands it to ntfy (decision 43) or to Home Assistant's Supernotify (decision 31).
 
-It exists so that only one host holds a Home Assistant token. A host sends  POST /notify  (form fields title, body, tag, host) with the shared
-key in X-Notify-Key. The answer is 200 only when Home Assistant accepted the call. Anything else is an error the caller can see, because there
-is no second delivery path. A 200 means Home Assistant took the request, not that a phone received it. Standard library only.
+It exists so that only one host holds the delivery token. A host sends  POST /notify  (form fields title, body, tag, host) with the shared
+key in X-Notify-Key. The answer is 200 only when the service (ntfy when RELAY_NTFY_URL is set,
+else Home Assistant) accepted it. Anything else is an error the caller can see, because there is no second delivery path. A 200 means the
+service took the request, not that a phone received it. Standard library only.
 """
 import hmac
 import json
@@ -16,6 +17,8 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MAX_BODY = 16 * 1024
+# ntfy's JSON publishing takes a number; notify_relay_priorities uses names.
+NTFY_PRIORITY = {"min": 1, "low": 2, "default": 3, "high": 4, "max": 5, "urgent": 5, "critical": 5}
 
 
 def settings(env):
@@ -28,8 +31,12 @@ def settings(env):
         "priorities": json.loads(env.get("RELAY_PRIORITIES", '{"alert": "high", "info": "low"}')),
         "timeout": float(env.get("RELAY_HA_TIMEOUT", "15")),
         "icon_url": env.get("RELAY_ICON_URL", "").strip(),
+        "ntfy_url": env.get("RELAY_NTFY_URL", "").strip().rstrip("/"),
+        "ntfy_topic": env.get("RELAY_NTFY_TOPIC", "").strip(),
+        "ntfy_token": env.get("RELAY_NTFY_TOKEN", ""),
     }
-    missing = [k for k in ("ha_url", "ha_token", "key", "targets") if not s[k]]
+    needed = ("ntfy_url", "ntfy_topic", "ntfy_token", "key") if s["ntfy_url"] else ("ha_url", "ha_token", "key", "targets")
+    missing = [k for k in needed if not s[k]]
     if len(s["key"]) < 24:
         missing.append("key of 24 characters or more")
     if missing:
@@ -40,6 +47,8 @@ def settings(env):
 def payload(s, title, body, tag):
     # An unknown tag is treated as an alert: too loud is a better mistake than silent.
     priority = s["priorities"].get(tag) or s["priorities"].get("alert", "high")
+    if s.get("ntfy_url"):
+        return {"topic": s["ntfy_topic"], "title": title, "message": body, "priority": NTFY_PRIORITY.get(priority, 4)}
     # force_resend: a repeated alert is a new fact, not a duplicate to be dropped.
     data = {"title": title, "message": body, "target": s["targets"], "priority": priority, "force_resend": True}
     if s.get("icon_url"):
@@ -63,16 +72,19 @@ def deliver(s, data):
 
 def call(s, data):
     """(ok, short reason, HTTP status or None)."""
-    req = urllib.request.Request(f"{s['ha_url']}/api/services/{s['action']}", data=json.dumps(data).encode(),
-                                 headers={"Content-Type": "application/json", "Authorization": f"Bearer {s['ha_token']}"})
+    if s.get("ntfy_url"):
+        name, url, token = "ntfy", s["ntfy_url"] + "/", s["ntfy_token"]
+    else:
+        name, url, token = "Home Assistant", f"{s['ha_url']}/api/services/{s['action']}", s["ha_token"]
+    req = urllib.request.Request(url, data=json.dumps(data).encode(), headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"})
     try:
         with urllib.request.urlopen(req, timeout=s["timeout"]) as r:
             r.read()
         return True, "accepted", 200
     except urllib.error.HTTPError as exc:
-        return False, f"Home Assistant refused the call (HTTP {exc.code})", exc.code
+        return False, f"{name} refused the call (HTTP {exc.code})", exc.code
     except Exception as exc:  # unreachable, timed out, TLS
-        return False, f"Home Assistant could not be reached ({type(exc).__name__})", None
+        return False, f"{name} could not be reached ({type(exc).__name__})", None
 
 
 def handler(s):
@@ -121,7 +133,7 @@ def handler(s):
 def main():
     s = settings(os.environ)
     port = int(os.environ.get("PORT", "8080"))
-    print(json.dumps({"event": "start", "port": port, "targets": len(s["targets"])}), flush=True)
+    print(json.dumps({"event": "start", "port": port, "via": "ntfy" if s["ntfy_url"] else "homeassistant"}), flush=True)
     ThreadingHTTPServer(("0.0.0.0", port), handler(s)).serve_forever()
 
 

@@ -15,7 +15,7 @@ services:
     labels:
       # Changes when the code does, so compose recreates the container and safe_apply checks it.
       fleet.code-sha: "{{ lookup('ansible.builtin.file', 'relay.py') | hash('sha256') }}"
-      fleet.secrets-sha: "{{ (notify_relay_ha_token ~ notify_client_key) | hash('sha256') }}"
+      fleet.secrets-sha: "{{ (_notify_relay_token ~ notify_client_key) | hash('sha256') }}"
     # The token and the key. Kept out of this file, whose contents can show up in a diff.
     env_file:
       - {{ notify_relay_dir }}/secrets.env
@@ -23,6 +23,8 @@ services:
       - "{{ notify_relay_bind_address }}:{{ notify_relay_port }}:8080"
     environment:
       PORT: "8080"
+      RELAY_NTFY_URL: {{ notify_relay_ntfy_url | to_json | replace('$', '$$') }}
+      RELAY_NTFY_TOPIC: {{ notify_relay_ntfy_topic | to_json }}
       RELAY_HA_URL: {{ notify_relay_ha_url | to_json | replace('$', '$$') }}
       RELAY_ACTION: {{ notify_relay_action | to_json }}
       RELAY_ICON_URL: {{ notify_relay_icon_url | to_json | replace('$', '$$') }}

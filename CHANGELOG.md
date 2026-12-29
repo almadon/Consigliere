@@ -13,6 +13,7 @@ No version has been released or tagged yet. The work since the last dated sectio
 ### Added
 
 - **CI no longer downloads from Ansible Galaxy.** Galaxy was taken offline after a compromise in December 2026. Lint and the platform tests take the collections from the pinned `ansible` package on PyPI. Hosts and the Unraid image are unchanged.
+- **The notification relay can send to ntfy (decision 43).** Set `notify_relay_ntfy_url` and `notify_relay_ntfy_topic`; hosts need no change. Without them it sends to Home Assistant as before.
 - **A route can be left out of the access log.** `access_log: false` on a route turns Traefik's access log off for that route alone, for a path that carries a secret such as a single-use token. The default is unchanged.
 - **`sigtui`, a read-only terminal interface (decision 36).** ([#28](https://github.com/almadon/Consigliere/pull/28)) `sigtui` or `sigcli tui`: health, hosts, routes, secret names and setup checks on screen. No host is contacted until asked, text from hosts is shown as plain text, and nothing is changed. Needs the `tui` extra (Textual).
 - **`sigcli`, read-only (decision 33).** ([#19](https://github.com/almadon/Consigliere/pull/19), [#21](https://github.com/almadon/Consigliere/pull/21)) A new `cli/`: `doctor`, `check`, `health`, and lists of hosts, routes and secrets. It changes nothing in a fleet repo or on a host. `sigcli` alone prints the usage.

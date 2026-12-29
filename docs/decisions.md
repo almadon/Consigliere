@@ -274,3 +274,7 @@ Numbered, never reused. A reversed decision gets a new entry that supersedes the
 ## 42. The exposure watch alerts on an open port only after seeing it twice
 
 **2026-12-22.** **Chosen.** A newly found open port is probed again after a delay (10 minutes by default) in the same run, and alerts only if it still answers. **Why.** Single-run alerts for ports that nothing listened on, cleared by the next run; the immediate re-probe did not catch them. **Cost.** An opening shorter than the delay is logged and not sent; a reply dropped on the second probe delays the alert to a later run; a run with new findings takes longer. **Rejected.** Waiting for the next scheduled run (a real opening would be reported a day late); alerting at once and marking it cleared later (the false alarm has already been sent). **Revisit if** false alerts outlast the delay, or a real opening is missed.
+
+## 43. The notification relay can send to ntfy
+
+**2026-12-29.** **Chosen.** With `notify_relay_ntfy_url` set, the relay publishes to an ntfy topic instead of calling Home Assistant. Hosts, the shared key and the retry queue are unchanged. **Why.** The fleet already runs ntfy, and alerts then no longer depend on Home Assistant. **Cost.** Who is told is set by ntfy subscriptions, not Supernotify; the alert icon is not sent; a fleet whose ntfy runs on the relay host loses both together. **Rejected.** Each host publishing to ntfy itself (a token on every host); sending to both (two alerts for one event). **Revisit if** an alert must reach someone when ntfy is down.

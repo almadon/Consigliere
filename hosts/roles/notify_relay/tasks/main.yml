@@ -2,13 +2,16 @@
 - name: Check the settings
   ansible.builtin.assert:
     that:
-      - notify_relay_ha_url is match('^https?://')
-      - notify_relay_targets | length > 0
+      - >-
+        (notify_relay_ntfy_url is match('^https?://') and notify_relay_ntfy_topic is match('^[-_A-Za-z0-9]{1,64}$'))
+        if notify_relay_ntfy_url | length > 0 else
+        (notify_relay_ha_url is match('^https?://') and notify_relay_targets | length > 0)
     fail_msg: >-
-      Set notify_relay_ha_url (Home Assistant's address) and notify_relay_targets (person entities) in config/vars/group/util_notify_relay.yml.
+      In config/vars/group/util_notify_relay.yml set either notify_relay_ntfy_url and notify_relay_ntfy_topic (ntfy), or notify_relay_ha_url
+      (Home Assistant's address) and notify_relay_targets (person entities).
     quiet: true
 
-- name: Load the Home Assistant token and the key hosts use (secrets notify.relay and notify.client)
+- name: Load the delivery token and the key hosts use (secrets notify.relay and notify.client)
   ansible.builtin.include_role:
     name: load_secrets
   vars:
@@ -17,13 +20,13 @@
 - name: Require real secrets
   ansible.builtin.assert:
     that:
-      - notify_relay_ha_token is defined
-      - "'CHANGEME' not in notify_relay_ha_token"
+      - _notify_relay_token | length > 0
+      - "'CHANGEME' not in _notify_relay_token"
       - notify_client_key is defined
       - notify_client_key | length >= 24
       - "'CHANGEME' not in notify_client_key"
     fail_msg: >-
-      notify.relay needs notify_relay_ha_token, and notify.client needs notify_client_key of 24 characters or more.
+      notify.relay needs notify_relay_ntfy_token (ntfy) or notify_relay_ha_token (Home Assistant), and notify.client needs notify_client_key of 24 characters or more.
     quiet: true
   no_log: true
 
@@ -49,7 +52,7 @@
   ansible.builtin.copy:
     content: |
       # Managed by Ansible (hosts/roles/notify_relay) -- edits here get overwritten on the next reconciliation run.
-      RELAY_HA_TOKEN='{{ notify_relay_ha_token }}'
+      {{ 'RELAY_NTFY_TOKEN' if notify_relay_ntfy_url | length > 0 else 'RELAY_HA_TOKEN' }}='{{ _notify_relay_token }}'
       RELAY_KEY='{{ notify_client_key }}'
     dest: "{{ notify_relay_dir }}/secrets.env"
     owner: root

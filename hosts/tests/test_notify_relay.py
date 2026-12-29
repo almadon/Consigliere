@@ -105,6 +105,25 @@ class RelayTest(unittest.TestCase):
         self.assertEqual(FakeHomeAssistant.calls, [])
         self.assertNotEqual(self.notify("a", "b", endpoint="http://127.0.0.1:1").returncode, 0)
 
+    def test_ntfy_takes_the_place_of_home_assistant(self):
+        # The stand-in records path, Authorization and body, which is all an ntfy publish consists of.
+        url = f"http://127.0.0.1:{self.ha.server_address[1]}"
+        s = relay.settings({"RELAY_NTFY_URL": url + "/", "RELAY_NTFY_TOPIC": "fleet", "RELAY_NTFY_TOKEN": "tk_secret", "RELAY_KEY": KEY})
+        for tag in ("alert", "info", "something-new"):
+            self.assertEqual(relay.deliver(s, relay.payload(s, "t", "b", tag)), (True, "accepted"))
+        path, auth, data = FakeHomeAssistant.calls[0]
+        self.assertEqual((path, auth), ("/", "Bearer tk_secret"))
+        self.assertEqual(data, {"topic": "fleet", "title": "t", "message": "b", "priority": 4})
+        self.assertEqual([c[2]["priority"] for c in FakeHomeAssistant.calls], [4, 2, 4])
+        FakeHomeAssistant.status = 403
+        ok, why = relay.deliver(s, relay.payload(s, "t", "b", "alert"))
+        self.assertEqual((ok, why), (False, "ntfy refused the call (HTTP 403)"))
+
+    def test_ntfy_needs_a_topic_and_a_token(self):
+        with self.assertRaises(SystemExit) as e:
+            relay.settings({"RELAY_NTFY_URL": "http://x", "RELAY_KEY": KEY})
+        self.assertIn("ntfy_topic, ntfy_token", str(e.exception))
+
     def test_icon_is_sent_only_when_set(self):
         self.assertNotIn("extra_data", relay.payload(self.settings, "t", "b", "alert"))
         with_icon = dict(self.settings, icon_url="/local/x.png")
