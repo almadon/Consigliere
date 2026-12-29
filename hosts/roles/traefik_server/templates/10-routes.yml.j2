@@ -36,6 +36,9 @@ http:
       middlewares: {{ chain | to_json }}
 {% endif %}
       tls: {}
+{% if not (r.access_log | default(true) | bool) %}
+      observability: {accessLogs: false}
+{% endif %}
 {% endfor %}
 {% if ns.all | selectattr('redirect', 'defined') | list | length > 0 %}
   middlewares:

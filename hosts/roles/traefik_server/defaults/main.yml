@@ -30,6 +30,7 @@
 #     compress:    false to turn compression off for this route (default true)
 #     insecure:    true when the backend is HTTPS with a certificate Traefik can't verify
 #     internal:    true to answer only the private ranges (traefik_server_internal_sources: LAN and tailnet); anyone else gets 403
+#     access_log:  false to keep this route's requests out of the access log, for a path that carries a secret (default true)
 #     pass_host_header: false to send the backend's own host:port as Host (default true)
 
 # Internal-only routes. A route with `internal: true`, and EVERY route whose host is one of these domains or below them, is served to
