@@ -1,5 +1,7 @@
 # notify_relay and notify_client
 
+**ntfy instead of Home Assistant:** set `notify_relay_ntfy_url` and `notify_relay_ntfy_topic`, and put `notify_relay_ntfy_token` (a token that may publish to that topic) in the secret `notify.relay`. Hosts need no change. Home Assistant is then not used (decision 43).
+
 Fleet alerts through Home Assistant's [Supernotify](https://supernotify.rhizomatics.org.uk), with one host holding the Home Assistant token (decision 31).
 
 - **Does:** `notify_client` installs `fleet-notify` on a host; it sends the alert to the relay. `notify_relay` runs the relay, which calls the `supernotify/notify` action.
