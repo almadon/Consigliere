@@ -2,12 +2,12 @@
 # Runs inside an Alpine container with the host's Docker socket and a work directory mounted at the same path as on the host (see ci/otel-container.sh).
 set -eu
 cd /repo
+# The collections come with the pinned `ansible` package (a release from before the December 2026 Galaxy compromise); nothing is fetched from Galaxy.
 echo "==> Installing Ansible and the Docker client"
 apk add --no-cache python3 py3-pip git curl docker-cli docker-cli-compose >/dev/null
 python3 -m venv --system-site-packages /tmp/venv
-/tmp/venv/bin/pip install -q "ansible-core~=2.19.0" PyYAML docker 2>&1 | grep -v notice || true
-export PATH=/tmp/venv/bin:$PATH ANSIBLE_COLLECTIONS_PATH=/tmp/collections ANSIBLE_CONFIG=/repo/hosts/ansible.cfg ANSIBLE_ROLES_PATH=/repo/hosts/roles ANSIBLE_NOCOLOR=1
-ansible-galaxy collection install -r hosts/requirements.yml -p /tmp/collections >/dev/null
+/tmp/venv/bin/pip install -q "ansible==12.3.0" "ansible-core~=2.19.0" PyYAML docker 2>&1 | grep -v notice || true
+export PATH=/tmp/venv/bin:$PATH ANSIBLE_CONFIG=/repo/hosts/ansible.cfg ANSIBLE_ROLES_PATH=/repo/hosts/roles ANSIBLE_NOCOLOR=1
 DIR="$WORK/common/otel-agent"
 # The files this container wrote into $WORK belong to root and are mode 0750: on a Linux runner the script that started this container (a different user) could not delete them,
 # and its cleanup failed the job after the test had passed. Opening the modes lets it.
