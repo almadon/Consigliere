@@ -3,6 +3,7 @@
 #   EXPECT_FAMILY (debian|alpine) and EXPECT_PKG_MANAGER (apt|apk) say what the platform layer must report.
 set -eu
 cd /repo
+# The collections come with the pinned `ansible` package (a release from before the December 2026 Galaxy compromise); nothing is fetched from Galaxy.
 
 echo "==> $(. /etc/os-release; echo "$PRETTY_NAME") ($(uname -m)): installing what Ansible needs"
 if [ -f /etc/alpine-release ]; then
@@ -13,10 +14,9 @@ else
   apt-get install -y -qq python3 python3-venv python3-apt git curl ca-certificates >/dev/null
 fi
 python3 -m venv --system-site-packages /tmp/venv
-/tmp/venv/bin/pip install -q "ansible-core~=2.19.0" PyYAML
+/tmp/venv/bin/pip install -q "ansible==12.3.0" "ansible-core~=2.19.0" PyYAML
 export PATH=/tmp/venv/bin:$PATH
-export ANSIBLE_COLLECTIONS_PATH=/tmp/collections ANSIBLE_CONFIG=/repo/hosts/ansible.cfg ANSIBLE_ROLES_PATH=/repo/hosts/roles ANSIBLE_NOCOLOR=1
-ansible-galaxy collection install -r hosts/requirements.yml -p /tmp/collections >/dev/null
+export ANSIBLE_CONFIG=/repo/hosts/ansible.cfg ANSIBLE_ROLES_PATH=/repo/hosts/roles ANSIBLE_NOCOLOR=1
 
 if [ -f /etc/alpine-release ]; then
   # Alpine images ship with the community repository on; turn it off so the platform layer has to enable it (that is the path a bare Alpine host takes).
