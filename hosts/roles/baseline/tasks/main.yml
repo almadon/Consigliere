@@ -41,7 +41,7 @@
         path: /etc/apt/apt.conf.d/99consigliere-apt-retries
         state: absent
 
-    # A mirror that is down (a 503 from the cloud provider's Ubuntu mirror stopped a whole reconcile on ampere) must not stop every role
+    # A mirror that is down (a 503 from the cloud provider's Ubuntu mirror stopped a whole reconcile on one host) must not stop every role
     # after this one. Packages that are already installed need no download, so refresh the lists if we can, say so if we cannot, and let the
     # install below fail only if something it needs is really missing.
     - name: Refresh the apt package lists

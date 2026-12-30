@@ -8,7 +8,7 @@
 
 The [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) (contrib build, from the project's `.deb`, version pinned in
 `otel_agent_version`, download verified against the release's `.sha256`) as a systemd service. It ships this host's logs to
-[Loki](../loki_server/README.md)'s native OTLP endpoint (`otel_agent_loki_url`, for example `http://lk.ctrl.a64.one:3100/otlp`):
+[Loki](../loki_server/README.md)'s native OTLP endpoint (`otel_agent_loki_url`, for example `http://lk.ctrl.example.com:3100/otlp`):
 
 - **The systemd journal** (`journald` receiver; entries at `otel_agent_journal_priority` or more severe, default `info`). The message
   is the line, the unit (or syslog identifier) is the label `unit`.

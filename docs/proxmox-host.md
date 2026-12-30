@@ -49,6 +49,6 @@ A Proxmox node whose onboard Intel port uses the `e1000e` driver can lose its ne
 ## Two nodes and a quorum device
 
 Votes decide whether a node may change the cluster. With two nodes of one vote each and a quorum device (an arbitrator on a third machine, `corosync-qnetd`) holding one more, either node
-plus the device is 2 of 3 and keeps working alone (the failover case). **A node with extra votes instead (say Radon with 2 and Argon with 1) works alone with no device, but then the other node can
+plus the device is 2 of 3 and keeps working alone (the failover case). **A node with extra votes instead (say node A with 2 and node B with 1) works alone with no device, but then the other node can
 never be quorate by itself, so it cannot take over; adding a device on top of that makes the heavy node depend on the device.** Pick one scheme on purpose. The device's host must be reachable on
 5403/tcp from both nodes, and `pvecm qdevice setup <ip>` needs root SSH to it with `corosync-qnetd` installed.

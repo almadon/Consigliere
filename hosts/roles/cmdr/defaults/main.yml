@@ -34,9 +34,9 @@ cmdr_idp_name: ""
 cmdr_conf_dir: "{{ fleet_secrets_dir | realpath | dirname }}"
 # Domains whose routes are only served to the LAN and tailnet (shown with a dashed border).
 cmdr_internal_domains: []
-# Launch buttons:  - {name: Arkeep, url: "https://ark.ctrl.a64.one", group: Fleet, tailnet: false, desc: "backups"}
+# Launch buttons:  - {name: Arkeep, url: "https://ark.ctrl.example.com", group: Fleet, tailnet: false, desc: "backups"}
 cmdr_tools: []
-# Per-host buttons; {host} and {host_q} (URL-encoded) are replaced with the host's name:  - {name: Logs, url: "https://gf.ctrl.a64.one/explore?...{host_q}..."}
+# Per-host buttons; {host} and {host_q} (URL-encoded) are replaced with the host's name:  - {name: Logs, url: "https://gf.ctrl.example.com/explore?...{host_q}..."}
 cmdr_host_links: []
 # Copy-to-clipboard command buttons. cmdr never runs anything itself: a button copies the command (with {host} filled in) for you to paste into a
 # terminal in the fleet repo checkout. Per host (the first one is the quick button on each host card; the command palette offers every host x command):

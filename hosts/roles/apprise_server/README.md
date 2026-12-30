@@ -8,8 +8,8 @@ and not in the fleet repository.
 
 | What | Where | Who can reach it |
 |---|---|---|
-| Admin panel (web UI: channels, tags, test sends) | an internal name, for example `ntfy.sp.a64.one` (a Liaison route; `sp.a64.one` is LAN and tailnet only) | LAN and tailnet, **and** the admin login |
-| Notify endpoint | a public name on a proxy host, for example `notify.a64.one`, route rule `Host(...) && Method(POST) && PathPrefix(/notify/)` plus a rate limit | the internet, but only that one call; any other path or method gets 404 |
+| Admin panel (web UI: channels, tags, test sends) | an internal name, for example `admin.internal.example.com` (a route on an internal host; the name is reachable from the LAN and tailnet only) | LAN and tailnet, **and** the admin login |
+| Notify endpoint | a public name on a proxy host, for example `notify.example.com`, route rule `Host(...) && Method(POST) && PathPrefix(/notify/)` plus a rate limit | the internet, but only that one call; any other path or method gets 404 |
 | Grafana and other containers on the host | `http://apprise:8000` on the shared `observability` network | that host |
 
 - **Stateless notify is off** (`APPRISE_STATELESS_MODE=disabled`): a caller cannot hand in its own target URLs, so the endpoint cannot be used as a relay. A call can only name a
@@ -23,7 +23,7 @@ and not in the fleet repository.
 ## Setup
 
 1. Fleet repo: `scripts/apprise.sh init` (asks for the admin password, generates the session secret, tags the host `util: [notify]`).
-2. Routes in the fleet repo: the internal admin name on Liaison and the public notify name on the proxy host (see `config/vars/routes/liaison.yml` and `constant.yml`).
+2. Routes in the fleet repo: the internal admin name on an internal host and the public notify name on the proxy host (see `config/routes/<domain>.yml` and the proxy host's routes).
 3. Reconcile the host, open the admin panel, sign in, add your channels (for Pushover: `pover://<user key>@<app token>`) with tags `alert` and `info`, save under a long random key, and set the key's access mode to public.
 4. Test: `curl -X POST https://<public name>/notify/<key> -d tag=info -d title=test -d body=hello`.
 

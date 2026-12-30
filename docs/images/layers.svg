@@ -83,7 +83,7 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 <text class="cs" x="503.3" y="499.0">Garage S3 · data disks</text>
 <rect x="676.7" y="464.0" width="175.3" height="52" rx="8" fill="var(--card)" stroke="var(--ts)" stroke-opacity=".55"/>
 <text class="c" x="688.7" y="483.0">Notify</text>
-<text class="cs" x="688.7" y="499.0">Apprise · run reports</text>
+<text class="cs" x="688.7" y="499.0">ntfy · run reports</text>
 <rect x="96" y="546" width="768" height="76" rx="12" fill="var(--r)" stroke="var(--rs)" stroke-width="1.5"/>
 <text class="h" x="112" y="572">6  Applications</text>
 <text class="s" x="112" y="592">Compose stacks. Arcane owns</text>

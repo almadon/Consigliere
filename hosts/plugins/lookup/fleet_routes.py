@@ -1,12 +1,12 @@
 """Lookup: the Traefik routes a host serves, from the fleet's per-domain route files.
 
-Each file in a routes directory (the fleet repo's config/routes/) is one domain or zone; its name without .yml is the zone (a64.one.yml, rmrg.casa.yml):
+Each file in a routes directory (the fleet repo's config/routes/) is one domain or zone; its name without .yml is the zone (example.com.yml, example.org.yml):
 
-    cert: a64.one            # optional: the certificate that covers these names (a name from the host's cert: tags)
-    via: constant            # optional default: the host(s) whose Traefik serves the routes; a route can say its own `via`
+    cert: example.com            # optional: the certificate that covers these names (a name from the host's cert: tags)
+    via: web1            # optional default: the host(s) whose Traefik serves the routes; a route can say its own `via`
     routes:
-      - {name: mail, host: mail.a64.one, backend: "http://mailflow-frontend:80", profile: relaxed}
-      - {name: arc, host: arc.ctrl.a64.one, backend: "http://arcane:3552", via: [constant, liaison], internal: true}
+      - {name: mail, host: mail.example.com, backend: "http://mailflow-frontend:80", profile: relaxed}
+      - {name: arc, host: arc.ctrl.example.com, backend: "http://arcane:3552", via: [web1, web2], internal: true}
 
 A route is served by the hosts its `via` names (a name, or a list of names; the file's `via` when the route has none). Every other key of the route is the same as in a
 traefik_server_routes* variable and is passed on unchanged, except `via`.
