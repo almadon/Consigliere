@@ -43,6 +43,7 @@ No version has been released or tagged yet. The work since the last dated sectio
 
 ### Docs
 
+- **Placeholder names in examples, and one front page.** ([#54](https://github.com/almadon/Consigliere/pull/54)) Examples, comments and test fixtures named one fleet's real domains and hosts; they now use `example.com` and `web1` style names. The layers diagram says ntfy where it said Apprise, and `docs/overview.md` is now the "How Consigliere works" page, because the README is the front page on the documentation site too.
 - **Fleet adoption design and security tooling plan.** ([#33](https://github.com/almadon/Consigliere/pull/33)) The update digest, the isolated-fleet idea and the security tooling plan, recorded in `docs/fleet-adoption.md`.
 - **A conformIT documentation pass.** ([#37](https://github.com/almadon/Consigliere/pull/37)) Ownership, architecture, security, credits and STATE pages brought onto the standard.
 
