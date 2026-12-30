@@ -2,5 +2,5 @@
 ansible-lint
 # The collections (community.general, community.docker, ansible.posix) come with this package, not from Ansible Galaxy, which was compromised in December 2026.
 # Pinned to a release published before the reported intrusion (2026-12-07).
-ansible==14.7.0
+ansible==15.1.0
 yamllint
