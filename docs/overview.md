@@ -1,11 +1,6 @@
-# Consigliere
+# How Consigliere works
 
-***Declare & Chill***
-
-> **Status: in testing.** Used on a real fleet, but the interfaces still move and several roles have not been run on every platform.
-> This project comes with no warranty or guarantee of fitness for any purpose. Use it at your own risk.
-
-> **LLM use.** Built and maintained with AI assistance (Claude Code). Design decisions and reviews are by a human; generated code is reviewed before it is merged. See [AGENTS.md](../AGENTS.md).
+The [README](../README.md) is the short version. This page is the longer one.
 
 <p align="center">
   <img src="images/layers.svg" alt="The six layers of Consigliere, from git at the top to applications at the bottom, with Tailscale on the left and drift checking on the right" width="100%">

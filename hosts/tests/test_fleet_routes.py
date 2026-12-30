@@ -21,17 +21,17 @@ def make(files):
 
 
 A64 = """
-cert: a64.one
-via: constant
+cert: example.com
+via: web1
 routes:
-  - {name: mail, host: mail.a64.one, backend: "http://mailflow-frontend:80", profile: relaxed}
-  - {name: arc, host: arc.ctrl.a64.one, backend: "http://arcane:3552", via: [constant, Liaison], internal: true}
-  - {name: ds, host: ds.ctrl.a64.one, backend: "http://homarr-gate:8080", via: ampere}
+  - {name: mail, host: mail.example.com, backend: "http://mailflow-frontend:80", profile: relaxed}
+  - {name: arc, host: arc.ctrl.example.com, backend: "http://arcane:3552", via: [web1, Web2], internal: true}
+  - {name: ds, host: ds.ctrl.example.com, backend: "http://homarr-gate:8080", via: web4}
 """
 RMRG = """
-via: nova
+via: web3
 routes:
-  - {name: rosie, host: rosie.casa, backend: "http://rosie:80"}
+  - {name: rosie, host: site.example.org, backend: "http://rosie:80"}
 """
 
 
@@ -40,35 +40,35 @@ class Load(unittest.TestCase):
         return fr.load_zones([make(files)], yaml.safe_load)
 
     def test_file_default_and_route_override(self):
-        zones, problems = self.zones({"a64.one.yml": A64, "rmrg.casa.yml": RMRG})
+        zones, problems = self.zones({"example.com.yml": A64, "example.org.yml": RMRG})
         self.assertEqual(problems, [])
-        mine, more = fr.routes_for_host(zones, "constant")
+        mine, more = fr.routes_for_host(zones, "web1")
         self.assertEqual(more, [])
-        self.assertEqual([z["name"] for z in mine], ["a64.one"])
-        self.assertEqual([r["name"] for r in mine[0]["routes"]], ["mail", "arc"])       # ds is ampere's
-        self.assertEqual(mine[0]["cert"], "a64.one")
+        self.assertEqual([z["name"] for z in mine], ["example.com"])
+        self.assertEqual([r["name"] for r in mine[0]["routes"]], ["mail", "arc"])       # ds is web4's
+        self.assertEqual(mine[0]["cert"], "example.com")
 
     def test_via_list_and_case(self):
-        zones, _ = self.zones({"a64.one.yml": A64})
-        self.assertIn("arc", [r["name"] for z in fr.routes_for_host(zones, "liaison")[0] for r in z["routes"]])
-        self.assertIn("arc", [r["name"] for z in fr.routes_for_host(zones, "LIAISON")[0] for r in z["routes"]])
+        zones, _ = self.zones({"example.com.yml": A64})
+        self.assertIn("arc", [r["name"] for z in fr.routes_for_host(zones, "web2")[0] for r in z["routes"]])
+        self.assertIn("arc", [r["name"] for z in fr.routes_for_host(zones, "WEB2")[0] for r in z["routes"]])
 
     def test_via_is_stripped_and_other_keys_kept(self):
-        zones, _ = self.zones({"a64.one.yml": A64})
-        arc = [r for r in fr.routes_for_host(zones, "constant")[0][0]["routes"] if r["name"] == "arc"][0]
+        zones, _ = self.zones({"example.com.yml": A64})
+        arc = [r for r in fr.routes_for_host(zones, "web1")[0][0]["routes"] if r["name"] == "arc"][0]
         self.assertNotIn("via", arc)
         self.assertTrue(arc["internal"])
         self.assertEqual(arc["backend"], "http://arcane:3552")
 
     def test_host_with_no_routes_gets_nothing(self):
-        zones, _ = self.zones({"a64.one.yml": A64})
+        zones, _ = self.zones({"example.com.yml": A64})
         self.assertEqual(fr.routes_for_host(zones, "svault")[0], [])
 
     def test_zones_in_name_order_each_with_only_its_hosts_routes(self):
-        both = "via: [constant, nova]\nroutes:\n  - {name: x, host: x.meuse.one, backend: 'http://x'}\n"
-        zones, _ = self.zones({"rmrg.casa.yml": RMRG.replace("nova", "constant"), "a64.one.yml": A64, "meuse.one.yml": both})
-        mine, _ = fr.routes_for_host(zones, "constant")
-        self.assertEqual([z["name"] for z in mine], ["a64.one", "meuse.one", "rmrg.casa"])
+        both = "via: [web1, web3]\nroutes:\n  - {name: x, host: x.example.net, backend: 'http://x'}\n"
+        zones, _ = self.zones({"example.org.yml": RMRG.replace("web3", "web1"), "example.com.yml": A64, "example.net.yml": both})
+        mine, _ = fr.routes_for_host(zones, "web1")
+        self.assertEqual([z["name"] for z in mine], ["example.com", "example.net", "example.org"])
 
     def test_missing_dir_is_skipped(self):
         zones, problems = fr.load_zones(["/no/such/dir", ""], yaml.safe_load)

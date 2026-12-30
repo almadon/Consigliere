@@ -9,15 +9,15 @@ The stack is the successor to the geotraefik compose, minus its ACME resolver.
 
 ## Routes by domain (route files)
 
-Routes can be kept one file per domain in the fleet repo, `config/routes/<domain>.yml` (`a64.one.yml`, `rmrg.casa.yml`), so a domain's routes are in one place and
+Routes can be kept one file per domain in the fleet repo, `config/routes/<domain>.yml` (`example.com.yml`, `example.org.yml`), so a domain's routes are in one place and
 moving a service to another proxy is one `via:` line. Each file may set a default `via` (the host or hosts whose Traefik serve its routes) and the `cert` that
 covers its names; a route may override `via`:
 
-    cert: a64.one
-    via: constant
+    cert: example.com
+    via: web1
     routes:
-      - {name: mail, host: mail.a64.one, backend: "http://mailflow-frontend:80", profile: relaxed}
-      - {name: arc, host: arc.ctrl.a64.one, backend: "http://arcane:3552", via: [constant, liaison], internal: true}
+      - {name: mail, host: mail.example.com, backend: "http://mailflow-frontend:80", profile: relaxed}
+      - {name: arc, host: arc.ctrl.example.com, backend: "http://arcane:3552", via: [web1, web2], internal: true}
 
 A host takes the routes whose `via` names it; every other key is the same as in a `traefik_server_routes` variable. The two sources add up, so a host can move over route
 by route. The check refuses a file that is not valid (every problem is listed), a route with no `via`, a name used twice on one host, and a host that does not serve the

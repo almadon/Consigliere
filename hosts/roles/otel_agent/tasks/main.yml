@@ -14,7 +14,7 @@
       - ansible_facts['architecture'] in ['x86_64', 'aarch64']
       - otel_agent_mode in ['auto', 'native', 'container']
     fail_msg: >-
-      Set otel_agent_loki_url (Loki's OTLP address, for example http://lk.ctrl.a64.one:3100/otlp) in config/vars/group/feat_otel.yml.
+      Set otel_agent_loki_url (Loki's OTLP address, for example http://lk.ctrl.example.com:3100/otlp) in config/vars/group/feat_otel.yml.
       otel_agent_journal_priority is one of emerg, alert, crit, err, warning, notice, info, debug. The collector package exists for
       x86_64 and aarch64 only; at least one of journal and Docker logs must be on; otel_agent_otlp_listen, otel_agent_hostmetrics and otel_agent_docker_stats need otel_agent_metrics_url; the memory limit is at least 64 MiB.
     quiet: true

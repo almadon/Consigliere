@@ -1,6 +1,6 @@
 ---
 # Hosts are named by their short Tailscale hostname everywhere in the fleet (inventory, Beszel, Arkeep, logs), so the
-# operating system's own hostname should be the short name too: "Nova", not "Nova.core.rmrg.casa". Provisioners
+# operating system's own hostname should be the short name too: "web1", not "web1.core.example.org". Provisioners
 # (cloud-init, VPS panels) often set an FQDN. This trims it to its first label, keeps the 127.0.1.1 line of
 # /etc/hosts in step, and tells cloud-init not to put the FQDN back. Nothing happens on a host that is already short.
 # hostnamectl where systemd is the init system; the plain `hostname` command elsewhere (OpenRC on Alpine).

@@ -34,7 +34,7 @@ baseline_packages_apk:
 # Acquire::Retries for apt. 0 = a failed download is not retried, which closes CVE-2026-109518
 # (retry-driven package swap, fixed in apt 2.4.15 / 2.6.2 / 2.8.4 / 3.0.4 and later). This is a
 # stopgap taken from secondary reports, not from the Debian/Ubuntu advisories, which only say to
-# upgrade apt. Cost: a flaky mirror now fails an apt run instead of retrying (it did, on ampere). Once every host has a
+# upgrade apt. Cost: a flaky mirror now fails an apt run instead of retrying (it did, on one host). Once every host has a
 # fixed apt, set this to null: the drop-in is removed and apt's own default (a few retries) returns.
 baseline_apt_retries: 0
 # `auto` applies the stopgap (0) only where the installed apt is in one of these ranges (the platform layer reads apt's version and compares it Debian-style), and removes
@@ -98,7 +98,7 @@ baseline_sysctl_raise_only:
   - fs.inotify.max_user_watches
   - fs.inotify.max_user_instances
 
-# Trim an FQDN hostname ("nova.core.example.com") to its first label ("nova"), fix /etc/hosts to match, and stop
+# Trim an FQDN hostname ("web1.core.example.com") to its first label ("web1"), fix /etc/hosts to match, and stop
 # cloud-init from restoring it. A host that already has a short name is untouched.
 baseline_short_hostname: true
 

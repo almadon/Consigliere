@@ -7,10 +7,10 @@ This compose file is the project's `docker-compose.ghcr.yml` trimmed to sit behi
 
 ## Deploy
 
-1. On the host: Docker and Traefik from Consigliere (`util: [docker, traefik]`, `cert: [a64.one]`), and `proxynet` in `traefik_server_networks`.
+1. On the host: Docker and Traefik from Consigliere (`util: [docker, traefik]`, `cert: [example.com]`), and `proxynet` in `traefik_server_networks`.
 2. `cp .env.example .env`, fill the four secrets (the file says how), `APP_URL` = the public address.
 3. `docker compose up -d` (or point Arcane at this directory).
-4. Publish it from your fleet repo: `scripts/publish.sh --host <node> --name mail --domain mail.a64.one --backend http://mailflow-frontend:80`, push, DNS record, done.
+4. Publish it from your fleet repo: `scripts/publish.sh --host <node> --name mail --domain mail.example.com --backend http://mailflow-frontend:80`, push, DNS record, done.
    Traefik sets `X-Forwarded-Proto: https` itself, which MailFlow needs for its secure session cookies.
 5. Open it; the **first account you register becomes the admin**. Register it before anyone else can reach the URL.
 
