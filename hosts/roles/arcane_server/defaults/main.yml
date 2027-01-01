@@ -9,15 +9,33 @@
 # since this node is internet-facing (also runs the reverse proxy) --
 # Arcane never touches the real docker.sock directly.
 #
-# arcane_server_encryption_key comes from your private fleet-config repo's
-# secret arcane.server (config/secrets/arcane/server.yml).
+# arcane_server_encryption_key and arcane_server_jwt_secret come from your private fleet-config repo's secret arcane.server
+# (config/secrets/arcane/server.yml). An existing installation must keep the keys it already has: a new encryption key cannot read
+# what the old one stored.
 
-# Arcane's own web UI updates the manager and its agents, so they are not pinned here (a pin
-# would downgrade the container and an older binary refuses a newer database). The socket
-# proxy is a separate project and stays pinned (v0.5.0, 2026-07-27).
-arcane_server_version: "latest"
+# The "next" tag (Arcane 3). Arcane's own web UI updates the manager and its agents, so an exact pin here would fight those updates and
+# downgrade the container (an older binary refuses a newer database). The socket proxy is a separate project and stays pinned (v0.5.0, 2026-07-27).
+arcane_server_version: "next"
 arcane_server_proxy_version: "v0.5.0"
+# Put the Docker socket behind tecnativa/docker-socket-proxy (the compose.proxy.yaml variant). Off by default because that is how Arcane 3 was
+# run and tested on the first fleet; whether the proxy's allow-list is enough for Arcane 3's compose handling is not verified (VERIFY before
+# turning it on for an internet-facing host).
+arcane_server_socket_proxy: false
 arcane_server_dir: /opt/arcane
+# The public URL of the manager (ARCANE_APP_URL), for example https://arc.ctrl.example.com. Required.
+arcane_server_app_url: ""
+arcane_server_puid: 1000
+arcane_server_pgid: 1000
+arcane_server_log_level: info
+arcane_server_log_json: false
+# The manager's data volume. An existing installation keeps its volume: set the name and arcane_server_data_volume_external: true
+# (the volume must exist) so the database and its settings carry over.
+arcane_server_data_volume: arcane-data
+arcane_server_data_volume_external: false
+# The stacks directory (Arcane projects). Same path inside the container and on the host, so a stack's relative bind mounts resolve for both.
+# The host side comes from the platform profile's stacks_dir; a host whose layout differs from its platform's sets it.
+arcane_server_stacks_path: /opt/stacks
+arcane_server_stacks_host_path: "{{ platform_defaults.stacks_dir | default('/opt/stacks') }}"
 # Address the published port(s) bind to. Default: this host's Tailscale IP
 # (from the inventory), so the service is reachable over the tailnet only; falls
 # back to 127.0.0.1 if the host has no Tailscale IP. Docker-published ports
@@ -26,9 +44,8 @@ arcane_server_dir: /opt/arcane
 arcane_server_bind_address: "{{ tailscale_ipv4 | default('127.0.0.1', true) }}"
 arcane_server_port: 3552
 
-# Set to a shared external Docker network name once Traefik is fronting
-# this node (see hosts/roles/arkeep_server/README.md -- same pattern
-# applies here). Leave empty to expose Arcane's port directly instead.
+# Set to a shared external Docker network name (the reverse proxy's) to put Arcane on it and publish no port. Leave empty to publish
+# arcane_server_port on arcane_server_bind_address instead.
 arcane_server_network: ""
 
 # Arcane's own OpenTelemetry metrics (API traffic and latency, Docker inventory, background jobs, edge agents), sent as OTLP/protobuf to this URL, for example

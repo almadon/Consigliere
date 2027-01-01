@@ -1,7 +1,7 @@
-# Managed by Ansible (hosts/roles/arcane_server) -- edits here get
-# overwritten on the next reconciliation run. Reproduces getarcaneapp/arcane's
-# docker/examples/compose.proxy.yaml (verified 2026-10-01).
+# Managed by Ansible (hosts/roles/arcane_server) -- edits here get overwritten on the next reconciliation run.
+# Arcane 3 (the "manager" image). Settings are in arcane.env next to this file.
 services:
+{% if arcane_server_socket_proxy %}
   docker-socket-proxy:
     image: tecnativa/docker-socket-proxy:{{ arcane_server_proxy_version }}
     container_name: arcane-docker-proxy
@@ -37,35 +37,37 @@ services:
     security_opt:
       - no-new-privileges:true
 
+{% endif %}
   arcane:
-    image: ghcr.io/getarcaneapp/arcane:{{ arcane_server_version }}
+    image: ghcr.io/getarcaneapp/manager:{{ arcane_server_version }}
     container_name: arcane
-{% if arcane_server_network %}
+    restart: unless-stopped
+    env_file:
+      - arcane.env
     networks:
+{% if arcane_server_socket_proxy %}
       - arcane-internal
+{% endif %}
+{% if arcane_server_network %}
       - {{ arcane_server_network }}
 {% else %}
+      - arcane-default
+{% endif %}
+{% if not arcane_server_network %}
     ports:
       - "{{ arcane_server_bind_address }}:{{ arcane_server_port }}:3552"
-    networks:
-      - arcane-internal
 {% endif %}
     volumes:
-      - arcane-data:/app/data
-    environment:
-      - ENCRYPTION_KEY={{ arcane_server_encryption_key }}
-      - DOCKER_HOST=tcp://docker-socket-proxy:2375
-{% if arcane_server_otlp_metrics_url %}
-      - OTEL_SERVICE_NAME=arcane
-      - OTEL_RESOURCE_ATTRIBUTES=host.name={{ inventory_hostname }}
-      - OTEL_METRICS_EXPORTER=otlp
-      - OTEL_TRACES_EXPORTER=none
-      - OTEL_LOGS_EXPORTER=none
-      - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-      - OTEL_EXPORTER_OTLP_METRICS_ENDPOINT={{ arcane_server_otlp_metrics_url }}
+{% if not arcane_server_socket_proxy %}
+      - /var/run/docker.sock:/var/run/docker.sock
 {% endif %}
+      # Arcane 3 runs a project's compose files itself, so the stacks path must be the same for Arcane and for the Docker daemon.
+      - {{ arcane_server_stacks_host_path }}:{{ arcane_server_stacks_path }}
+      - {{ arcane_server_data_volume }}:/app/data
+{% if arcane_server_socket_proxy %}
     depends_on:
       - docker-socket-proxy
+{% endif %}
     healthcheck:
       test: ["CMD", "./arcane", "health", "--timeout", "2s"]
       interval: 10s
@@ -73,17 +75,25 @@ services:
       retries: 5
       start_period: 15s
     cgroup: host
-    restart: unless-stopped
 
 networks:
+{% if arcane_server_socket_proxy %}
   arcane-internal:
     driver: bridge
     name: arcane-internal
+{% endif %}
 {% if arcane_server_network %}
   {{ arcane_server_network }}:
     external: true
+{% else %}
+  arcane-default:
+    driver: bridge
 {% endif %}
 
 volumes:
-  arcane-data:
-    name: arcane-data
+  {{ arcane_server_data_volume }}:
+{% if arcane_server_data_volume_external %}
+    external: true
+{% else %}
+    name: {{ arcane_server_data_volume }}
+{% endif %}

@@ -23,6 +23,8 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - arcane-data:/app/data
+      # Arcane 3 runs a project's compose files itself, so the path of the stacks directory must be the same for Arcane and for the Docker daemon.
+      - {{ arcane_agent_stacks_host_path }}:{{ arcane_agent_stacks_path }}
 
 volumes:
   arcane-data:

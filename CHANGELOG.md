@@ -8,10 +8,12 @@ No version has been released or tagged yet. The work since the last dated sectio
 
 ### Changed (breaking)
 
+- **The `arcane_server` role is rewritten for Arcane 3.** It runs the `manager` image, reads its settings from `arcane.env`, can keep an existing data volume and network, and defaults to the `next` tag. `arcane_server_app_url` and the secret key `arcane_server_jwt_secret` are now required, and an existing installation must reuse its current encryption key and JWT secret. The Docker socket proxy is now off unless `arcane_server_socket_proxy: true`.
 - **The `muximux` and `homarr` roles are removed (decision 41).** ([#42](https://github.com/almadon/Consigliere/pull/42)) An app that is only containers belongs in a compose stack, not in a framework role. A host still tagged `util: [muximux]` or `util: [homarr]` is no longer managed for it; with `fleet_tags_strict` on, its run fails until the tag is removed. Their containers were stopped on 2026-12-04 and their data was kept. [Cmdr](hosts/roles/cmdr/README.md) is the fleet console.
 
 ### Added
 
+- **A stacks directory for Arcane, and `stacks_dir` in the platform profiles.** The manager and every agent bind the host's stacks directory at `/opt/stacks`, as Arcane 3 needs the same path on both sides. The host side comes from the platform profile (`/opt/stacks` on Debian and Alpine, `/mnt/user/appdata/arcane` on Unraid) and a host can override it. The agent defaults to the `next` tag.
 - **CI no longer downloads from Ansible Galaxy.** Galaxy was taken offline after a compromise in December 2026. Lint and the platform tests take the collections from the pinned `ansible` package on PyPI. Hosts and the Unraid image are unchanged.
 - **The notification relay can send to ntfy (decision 43).** Set `notify_relay_ntfy_url` and `notify_relay_ntfy_topic`; hosts need no change. Without them it sends to Home Assistant as before.
 - **A route can be left out of the access log.** `access_log: false` on a route turns Traefik's access log off for that route alone, for a path that carries a secret such as a single-use token. The default is unchanged.

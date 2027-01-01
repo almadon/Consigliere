@@ -6,4 +6,5 @@ capabilities: [docker]
 defaults:
   pkg_manager: none
   init: none
+  stacks_dir: /mnt/user/appdata/arcane   # Unraid keeps app data on a share or pool, not under /opt; a host on a named pool sets the host side of the role's variable
   system_log: /var/log/syslog

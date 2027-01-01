@@ -7,6 +7,7 @@ defaults:
   pkg_manager: apt
   init: systemd
   ssh_service: ssh
+  stacks_dir: /opt/stacks            # where compose projects (Arcane stacks) live on the host
 # Logical names a role asks for (platform: tasks_from package / service), mapped to what this platform calls them. A name with no entry is used as it is, which is right
 # for the many packages that are called the same everywhere (git, curl, jq).
 packages:
