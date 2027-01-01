@@ -9,7 +9,7 @@ In a host run the table's `os:` and `arch:` never override the facts: a disagree
 | `family` | The profile's name. |
 | `tier` | `full` (Ansible runs on the host and changes it), `container` (a container drives the host's Docker socket) or `native` (the OS's own agent: launchd, a Scheduled Task). |
 | `capabilities` | What a role can count on when the run changes the host itself. In a container run, only `docker` is offered. |
-| `defaults` | Values a role may read as `platform_defaults.<name>` instead of hardcoding them (package manager, service names). |
+| `defaults` | Values a role may read as `platform_defaults.<name>` instead of hardcoding them (package manager, service names, `stacks_dir`: where compose projects live on the host). |
 
 Capabilities, kept deliberately few: `host` (the run changes the machine itself), `apt`, `apk`, `systemd`, `openrc`, `launchd`, `cron`, `docker` (a Docker socket), `ufw`, and the ones that say a platform has a primitive: `package`, `service`, `schedule`, `boot`.
 

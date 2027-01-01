@@ -9,21 +9,38 @@
   vars:
     load_secrets_scopes: [arcane.server]
 
-- name: Fail fast if the Arcane encryption key isn't configured
+- name: Fail fast if the Arcane keys or the public URL are not configured
   ansible.builtin.fail:
     msg: >-
-      arcane_server_encryption_key is not set -- it comes from your private
-      fleet-config repo's secret arcane.server (scripts/secrets.sh create
-      arcane.server). Generate with: openssl rand -base64 32
+      arcane_server_encryption_key, arcane_server_jwt_secret and arcane_server_app_url must all be set. The two keys come from your private
+      fleet-config repo's secret arcane.server (scripts/secrets.sh create arcane.server; generate each with: openssl rand -base64 32).
+      The URL is a host or group variable. An existing installation must reuse the keys it already runs with.
   when: >-
     arcane_server_encryption_key is not defined or not arcane_server_encryption_key or
-    arcane_server_encryption_key is search('CHANGEME')
+    arcane_server_encryption_key is search('CHANGEME') or
+    arcane_server_jwt_secret is not defined or not arcane_server_jwt_secret or
+    arcane_server_jwt_secret is search('CHANGEME') or
+    not arcane_server_app_url
 
 - name: Create Arcane directory
   ansible.builtin.file:
     path: "{{ arcane_server_dir }}"
     state: directory
     mode: "0750"
+
+- name: Create the stacks directory on the host
+  ansible.builtin.file:
+    path: "{{ arcane_server_stacks_host_path }}"
+    state: directory
+    mode: "0755"
+
+- name: Write Arcane settings (holds the keys)
+  ansible.builtin.template:
+    src: arcane.env.j2
+    dest: "{{ arcane_server_dir }}/arcane.env"
+    mode: "0600"
+  no_log: true
+  register: _arcane_server_env
 
 - name: Write Arcane compose file
   ansible.builtin.template:
@@ -42,13 +59,14 @@
     name: docker
     tasks_from: guard_containers
   vars:
-    docker_guard_containers: [arcane, arcane-docker-proxy]
+    docker_guard_containers: "{{ ['arcane'] + (['arcane-docker-proxy'] if arcane_server_socket_proxy else []) }}"
     docker_guard_dir: "{{ arcane_server_dir }}"
 
 - name: Start Arcane
   community.docker.docker_compose_v2:
     project_src: "{{ arcane_server_dir }}"
     state: present
-    pull: "{{ 'always' if _arcane_server_compose.changed else 'missing' }}"
+    pull: "{{ 'always' if (_arcane_server_compose.changed or _arcane_server_env.changed) else 'missing' }}"
+    recreate: "{{ 'always' if _arcane_server_env.changed else 'auto' }}"
   # In a check run the directory and compose file above are not really written yet.
-  when: not ansible_check_mode or not _arcane_server_compose.changed
+  when: not ansible_check_mode or not (_arcane_server_compose.changed or _arcane_server_env.changed)

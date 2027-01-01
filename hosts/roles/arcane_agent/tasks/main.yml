@@ -55,6 +55,12 @@
     state: directory
     mode: "0750"
 
+- name: Create the stacks directory on the host
+  ansible.builtin.file:
+    path: "{{ arcane_agent_stacks_host_path }}"
+    state: directory
+    mode: "0755"
+
 - name: Write Arcane agent compose file
   ansible.builtin.template:
     src: docker-compose.yml.j2
