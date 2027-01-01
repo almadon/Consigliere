@@ -14,6 +14,7 @@ No version has been released or tagged yet. The work since the last dated sectio
 ### Added
 
 - **A `pangolin_server` role (feature branch, not on `main`).** Runs Pangolin, Gerbil and Traefik, with an optional Middleware Manager on the tailnet address, selected by `util: [pangolin]`. See decision 44.
+- **Arcane looks for projects in the stacks directory.** The manager and the Arcane 3 agents set `ARCANE_PROJECTS_DIRECTORIES` to the bound stacks path, so a compose folder placed there shows up as a project. Where the host path differs from the container's (Unraid), the entry is `<container path>:<host path>`. The Arcane 2 agents are unchanged.
 - **A stacks directory for Arcane, and `stacks_dir` in the platform profiles.** The manager and every agent bind the host's stacks directory at `/opt/stacks`, as Arcane 3 needs the same path on both sides. The host side comes from the platform profile (`/opt/stacks` on Debian and Alpine, `/mnt/user/appdata/arcane` on Unraid) and a host can override it. The agent defaults to the `next` tag.
 - **CI no longer downloads from Ansible Galaxy.** Galaxy was taken offline after a compromise in December 2026. Lint and the platform tests take the collections from the pinned `ansible` package on PyPI. Hosts and the Unraid image are unchanged.
 - **The notification relay can send to ntfy (decision 43).** Set `notify_relay_ntfy_url` and `notify_relay_ntfy_topic`; hosts need no change. Without them it sends to Home Assistant as before.

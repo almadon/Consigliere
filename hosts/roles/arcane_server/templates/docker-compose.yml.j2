@@ -44,6 +44,9 @@ services:
     restart: unless-stopped
     env_file:
       - arcane.env
+    environment:
+      # Where Arcane looks for projects (compose folders), in the container's path. Where the daemon's host path differs, the entry is <container path>:<host path>.
+      - 'ARCANE_PROJECTS_DIRECTORIES=[{"path":"{{ arcane_server_stacks_path }}{{ '' if arcane_server_stacks_host_path == arcane_server_stacks_path else ':' ~ arcane_server_stacks_host_path }}","enabled":true}]'
     networks:
 {% if arcane_server_socket_proxy %}
       - arcane-internal
