@@ -13,6 +13,7 @@ No version has been released or tagged yet. The work since the last dated sectio
 
 ### Added
 
+- **`pangolin_server`: wildcard certificates by DNS challenge.** New `pangolin_server_prefer_wildcard_cert`; the base domain is now declared with `cert_resolver: letsencrypt` explicitly; the README explains the DNS-01 settings and the credentials map.
 - **An `arcane_exposure` role and tag `util/arcane_exposure`.** Asks the Arcane manager which container ports each host publishes and alerts (fleet-notify) on any that is reachable from outside and not declared, by default against the exposure scan's target list. Needs a read-only Arcane API key in the secret `arcane.monitor`. Tested against a mock manager only.
 - **A `pangolin_server` role (feature branch, not on `main`).** Runs Pangolin, Gerbil and Traefik, with an optional Middleware Manager on the tailnet address, selected by `util: [pangolin]`. See decision 44.
 - **Arcane looks for projects in the stacks directory.** The manager and the Arcane 3 agents set `ARCANE_PROJECTS_DIRECTORIES` to the bound stacks path, so a compose folder placed there shows up as a project. Where the host path differs from the container's (Unraid), the entry is `<container path>:<host path>`. The Arcane 2 agents are unchanged.

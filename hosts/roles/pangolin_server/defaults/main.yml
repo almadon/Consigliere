@@ -30,6 +30,8 @@ pangolin_server_badger_version: v1.4.0
 pangolin_server_acme_challenge: http
 pangolin_server_acme_dns_provider: ""
 pangolin_server_acme_dns_env: {}
+# With DNS-01, one wildcard certificate per base domain (*.example.com) instead of one per name. Pangolin then asks Traefik for the wildcard. Needs the DNS challenge.
+pangolin_server_prefer_wildcard_cert: false
 
 # Accept new sign-ups without an invitation. Off: an admin invites every user.
 pangolin_server_open_signup: false

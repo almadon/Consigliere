@@ -15,6 +15,7 @@
       - pangolin_server_acme_email | length > 0
       - pangolin_server_secret is defined and pangolin_server_secret | length >= 32 and pangolin_server_secret is not search('CHANGEME')
       - pangolin_server_acme_challenge in ['http', 'dns']
+      - pangolin_server_acme_challenge == 'dns' or not pangolin_server_prefer_wildcard_cert
       - pangolin_server_acme_challenge == 'http' or (pangolin_server_acme_dns_provider | length > 0 and pangolin_server_acme_dns_env | length > 0)
       - >-
         not pangolin_server_middleware_manager or (

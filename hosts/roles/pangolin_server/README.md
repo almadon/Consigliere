@@ -32,6 +32,29 @@ The identity provider is set up in the dashboard and kept in Pangolin's database
 
 Store the client secret in your password manager, not in the repository: only Pangolin needs it.
 
+## Certificates by DNS challenge (wildcards)
+
+HTTP-01 (the default) gets one certificate per name and needs nothing from the DNS provider. DNS-01 is needed for a wildcard and for names that are not
+yet reachable on port 80. Set, for the host:
+
+```yaml
+pangolin_server_acme_challenge: dns
+pangolin_server_acme_dns_provider: bunny            # the provider's name in lego (Traefik's ACME client), docs: go-acme.github.io/lego/dns
+pangolin_server_prefer_wildcard_cert: true          # optional: one *.example.com certificate per base domain
+```
+
+and put the provider's credentials in the secret `pangolin.server` as a map (the variable names are the provider's, see lego's page for it):
+
+```yaml
+pangolin_server_acme_dns_env:
+  BUNNY_API_KEY: "..."
+```
+
+The role refuses to run a DNS challenge without a provider and credentials. Switching from HTTP-01 to DNS-01 rewrites Traefik's static configuration; the compose
+file is applied outside `safe_apply`, so a wrong credential shows up as a certificate that stays pending, not a rollback: read `docker logs traefik`.
+A DNS provider's API key can be far more powerful than the job needs (bunny.net's is account-wide). Where the provider allows it, use a key limited to the zone,
+or point `_acme-challenge.<domain>` by CNAME at a small zone of its own and give Traefik the key for that one.
+
 ## Gotchas found while reading the documentation (2026-12-31)
 
 - **Middlewares are global or a separate tool.** `traefik.additional_middlewares` in Pangolin's config applies to every resource router, not one. The `rate_limit` in its config file is only for the browser gateway, and `rate_limits` throttles Pangolin's own API. Per-resource rate limits, headers and CrowdSec need [Middleware Manager](https://github.com/hhftechnology/middleware-manager) (community, not supported by Pangolin), which this role can run (`pangolin_server_middleware_manager`).
