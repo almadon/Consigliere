@@ -9,6 +9,12 @@ services:
 {% endif %}
     env_file:
       - ./newt.env
+{% if newt_site_networks | length > 0 and not newt_site_host_network %}
+    networks:
+{% for n in newt_site_networks %}
+      - {{ n }}
+{% endfor %}
+{% endif %}
     volumes:
       - ./config:/config
 {% if newt_site_docker_socket %}
@@ -20,3 +26,11 @@ services:
       timeout: 5s
       start_period: 40s
       retries: 3
+{% if newt_site_networks | length > 0 and not newt_site_host_network %}
+
+networks:
+{% for n in newt_site_networks %}
+  {{ n }}:
+    external: true
+{% endfor %}
+{% endif %}

@@ -24,6 +24,7 @@ A provisioning key belongs to one organization. A host for another organization 
 - A host that loses `newt_site_dir/config` enrols again and uses the key once more, and the old site stays in Pangolin until it is deleted there.
 - `newt_site_host_network: true` (default) lets Newt reach services on the host as `localhost`. Set it to false to keep Newt on a bridge network.
 - `newt_site_docker_socket: true` lets Newt read container labels (read-only socket; it is still root-equivalent on the host), so it is off by default.
+- `newt_site_networks` (with `newt_site_host_network: false`) puts Newt on existing Docker networks, so a Pangolin target can be a container name such as `http://vaultwarden:80` instead of a published host port.
 - The environment and compose files are applied with `safe_apply`: if Newt is not healthy (connected to Pangolin) after a change, the previous files are restored and the run fails.
 - The image is `fosrl/newt:latest` by default; pin `newt_site_version` to hold a release back.
 

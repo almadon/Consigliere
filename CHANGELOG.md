@@ -89,3 +89,5 @@ No version has been released or tagged yet. The work since the last dated sectio
 - `pangolin_server`: `pangolin_server_gerbil_subnet_group`, `_orgs_subnet_group` and `_orgs_utility_subnet_group` set Pangolin's three address pools. Empty keeps Pangolin's defaults, which sit in Tailscale's 100.64.0.0/10 range.
 - `newt_site` role and tag `feat/newt` (feature branch): runs Newt, Pangolin's site connector, enrolled with a provisioning key kept in the secret `newt.site`. Not run on a host yet.
 - `pangolin_server_gerbil_block_size` sets the size of the block each Gerbil exit node takes from its pool (needed when the pool is a /24).
+- `newt_site_networks`: Newt can join existing Docker networks, so Pangolin targets can be container names.
+

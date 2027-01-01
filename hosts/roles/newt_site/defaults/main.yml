@@ -22,3 +22,7 @@ newt_site_version: latest
 newt_site_host_network: true
 # Mount the Docker socket (read-only) so Newt can turn container labels into Pangolin resources. Off by default: the socket is root on the host.
 newt_site_docker_socket: false
+# Existing Docker networks (created elsewhere, for example by the host's Traefik or a service's own compose) that Newt joins, so that Pangolin can reach
+# containers by name (http://vaultwarden:80). Use this with newt_site_host_network: false; a container cannot use host networking and join a network.
+newt_site_networks: []
+

@@ -11,10 +11,11 @@
   ansible.builtin.assert:
     that:
       - newt_site_endpoint | length > 0
+      - newt_site_networks | length == 0 or not newt_site_host_network
       - newt_site_endpoint is match('^https?://')
       - newt_site_provisioning_key is defined and newt_site_provisioning_key | length >= 16 and newt_site_provisioning_key is not search('CHANGEME')
     fail_msg: >-
-      newt_site_endpoint must be the Pangolin server's URL (https://...), and the secret {{ newt_site_secret_scope }} must hold
+      newt_site_networks needs newt_site_host_network: false. newt_site_endpoint must be the Pangolin server's URL (https://...), and the secret {{ newt_site_secret_scope }} must hold
       newt_site_provisioning_key (Pangolin: Sites > Provisioning Keys).
     quiet: true
 
