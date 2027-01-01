@@ -1,0 +1,5 @@
+---
+description: "Pangolin site connector (Newt): an outbound tunnel to a Pangolin server. Feature branch, needs the secret newt.site"
+order: 60
+roles: [newt_site]
+secrets: [newt.site]

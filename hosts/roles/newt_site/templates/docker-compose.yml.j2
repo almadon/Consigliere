@@ -1,0 +1,22 @@
+# Managed by Ansible (hosts/roles/newt_site) -- edits here get overwritten on the next reconciliation run.
+services:
+  newt:
+    image: fosrl/newt:{{ newt_site_version }}
+    container_name: newt
+    restart: unless-stopped
+{% if newt_site_host_network %}
+    network_mode: host
+{% endif %}
+    env_file:
+      - ./newt.env
+    volumes:
+      - ./config:/config
+{% if newt_site_docker_socket %}
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+{% endif %}
+    healthcheck:
+      test: ["CMD-SHELL", "[ -f /tmp/healthy ]"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3

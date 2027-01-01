@@ -1,0 +1,63 @@
+---
+# Applied to hosts tagged feat:newt. See defaults/main.yml for what is expected from the fleet repo.
+
+- name: Load the provisioning key
+  ansible.builtin.include_role:
+    name: load_secrets
+  vars:
+    load_secrets_scopes: ["{{ newt_site_secret_scope }}"]
+
+- name: Refuse to run without what Newt needs
+  ansible.builtin.assert:
+    that:
+      - newt_site_endpoint | length > 0
+      - newt_site_endpoint is match('^https?://')
+      - newt_site_provisioning_key is defined and newt_site_provisioning_key | length >= 16 and newt_site_provisioning_key is not search('CHANGEME')
+    fail_msg: >-
+      newt_site_endpoint must be the Pangolin server's URL (https://...), and the secret {{ newt_site_secret_scope }} must hold
+      newt_site_provisioning_key (Pangolin: Sites > Provisioning Keys).
+    quiet: true
+
+- name: Create Newt's directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0700"
+  loop:
+    - "{{ newt_site_dir }}"
+    - "{{ newt_site_dir }}/config"
+
+- name: Check that no container this role needs is already taken by something else
+  ansible.builtin.include_role:
+    name: docker
+    tasks_from: guard_containers
+  vars:
+    docker_guard_containers: [newt]
+    docker_guard_dir: "{{ newt_site_dir }}"
+
+# Newt keeps no data that a newer image migrates (its identity is a small JSON file), so the compose file and the environment can be rolled back:
+# if Newt is not connected after a change, the previous files are put back.
+- name: Apply Newt's configuration safely
+  ansible.builtin.include_role:
+    name: safe_apply
+  vars:
+    safe_apply_name: newt
+    safe_apply_files:
+      - dest: "{{ newt_site_dir }}/newt.env"
+        content: "{{ lookup('ansible.builtin.template', 'newt.env.j2') }}"
+        mode: "0600"
+      - dest: "{{ newt_site_dir }}/docker-compose.yml"
+        content: "{{ lookup('ansible.builtin.template', 'docker-compose.yml.j2') }}"
+        mode: "0600"
+    safe_apply_restart: {kind: compose, project_src: "{{ newt_site_dir }}", name: newt}
+    safe_apply_health: {command: "docker ps --filter 'name=^newt$' --filter health=healthy --quiet | grep -q .", wait: 75}
+  when: not ansible_check_mode
+  no_log: true
+
+# safe_apply acts only when files change, so a first start that failed would otherwise look fine on the next run.
+- name: Make sure Newt is running
+  community.docker.docker_compose_v2:
+    project_src: "{{ newt_site_dir }}"
+    state: present
+    pull: missing
+  when: not ansible_check_mode

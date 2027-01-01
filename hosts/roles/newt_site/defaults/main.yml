@@ -1,0 +1,24 @@
+---
+# Applied to hosts tagged feat:newt (feature branch feat/pangolin). Runs Newt, Pangolin's site connector: an outbound WireGuard tunnel from this
+# host to a Pangolin server, through which Pangolin reaches the services on this host's network. Nothing here needs an open inbound port.
+#
+# A site is enrolled with a PROVISIONING KEY (Pangolin: the organization's Sites > Provisioning Keys, with a usage limit and an expiry). The key is
+# a sops secret (scope newt.site, key newt_site_provisioning_key). On its first start Newt trades it for this site's own id and secret and keeps
+# them in its config file (newt_site_dir/config), after which the key is ignored; a host that loses that directory enrols again and uses the key up
+# once more. A provisioning key belongs to one Pangolin organization; a host for another organization sets newt_site_secret_scope to another scope
+# (and grants it with extra_grants in config/access.yml).
+
+# The Pangolin server, for example https://pg.example.com (required).
+newt_site_endpoint: ""
+newt_site_secret_scope: "newt.site"
+# The site's name in Pangolin (used when the site is first provisioned).
+newt_site_name: "{{ inventory_hostname }}"
+
+newt_site_dir: /opt/newt
+# "latest" follows Newt's releases. Pin a version tag to hold one back.
+newt_site_version: latest
+# Host networking lets Newt reach services on the host as localhost and lets clients on the same LAN detect the site as local. Without it Newt sits
+# on a bridge network and reaches the host through its address instead.
+newt_site_host_network: true
+# Mount the Docker socket (read-only) so Newt can turn container labels into Pangolin resources. Off by default: the socket is root on the host.
+newt_site_docker_socket: false
