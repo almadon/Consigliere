@@ -52,8 +52,8 @@ pangolin_server_acme_dns_env:
 
 The role refuses to run a DNS challenge without a provider and credentials. Switching from HTTP-01 to DNS-01 rewrites Traefik's static configuration; the compose
 file is applied outside `safe_apply`, so a wrong credential shows up as a certificate that stays pending, not a rollback: read `docker logs traefik`.
-A DNS provider's API key can be far more powerful than the job needs (bunny.net's is account-wide). Where the provider allows it, use a key limited to the zone,
-or point `_acme-challenge.<domain>` by CNAME at a small zone of its own and give Traefik the key for that one.
+A DNS provider's API key can be more powerful than the job needs (some are account-wide). Use a key limited to the zones where the provider allows it (bunny.net offers
+scoped keys), or point `_acme-challenge.<domain>` by CNAME at a small zone of its own, which also serves zones in another account with no second key.
 
 ## Gotchas found while reading the documentation (2026-12-31)
 
