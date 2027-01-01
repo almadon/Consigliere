@@ -16,6 +16,18 @@ See `defaults/main.yml`. The secret `pangolin.server` holds `pangolin_server_sec
 2. Create the organisation. Enterprise Edition: Server Admin > License, enter the key (it binds to this server's host ID; a rebuilt server needs the binding cleared first).
 3. Create an Integration API key for the organisation (used for blueprints, later by Ansible).
 
+## Sign-in with your own identity provider (Pocket ID)
+
+The identity provider is set up in the dashboard and kept in Pangolin's database, not in this role's configuration, so it is a manual step (checked against docs.pangolin.net/manage/identity-providers/pocket-id, 2026-12-31).
+
+1. The provider must be reachable from the internet and **not** protected by Pangolin itself, or sign-in would depend on itself.
+2. In Pocket ID create an OIDC client named for Pangolin; leave the callback URL empty for now. Note the client ID, client secret, authorization URL and token URL.
+3. In Pangolin (Server Admin, Identity Providers) add an OAuth2/OIDC provider with those four values, scopes `openid profile email`, and **Identifier Path `preferred_username`**. Save, then copy the redirect URL from its General tab.
+4. Back in Pocket ID add that redirect URL to the client's callback URLs.
+5. Add your user in Pangolin by hand (manual provisioning) or turn on auto provisioning (just in time) with a role mapping. Keep the first local admin as the break-glass login.
+
+Store the client secret in your password manager, not in the repository: only Pangolin needs it.
+
 ## Gotchas found while reading the documentation (2026-12-31)
 
 - **Middlewares are global or a separate tool.** `traefik.additional_middlewares` in Pangolin's config applies to every resource router, not one. The `rate_limit` in its config file is only for the browser gateway, and `rate_limits` throttles Pangolin's own API. Per-resource rate limits, headers and CrowdSec need [Middleware Manager](https://github.com/hhftechnology/middleware-manager) (community, not supported by Pangolin), which this role can run (`pangolin_server_middleware_manager`).
