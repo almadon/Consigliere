@@ -16,6 +16,10 @@ See `defaults/main.yml`. The secret `pangolin.server` holds `pangolin_server_sec
 2. Create the organisation. Enterprise Edition: Server Admin > License, enter the key (it binds to this server's host ID; a rebuilt server needs the binding cleared first).
 3. Create an Integration API key for the organisation (used for blueprints, later by Ansible).
 
+## Address pools (Tailscale alongside Pangolin)
+
+Pangolin hands out tunnel addresses from three pools that default to the 100.64.0.0/10 range Tailscale uses for node addresses. On a host that also runs Tailscale set `pangolin_server_gerbil_subnet_group`, `pangolin_server_orgs_subnet_group` and `pangolin_server_orgs_utility_subnet_group` to a private range that nothing in the tailnet (subnet routes included) uses. The pools must not overlap each other or the subnet an organization was given when it was created (Organization settings). After changing the exit-node pool on an existing install run `docker exec pangolin pangctl clear-exit-nodes`, then restart Gerbil so it registers again; organizations that already exist keep their subnet.
+
 ## Sign-in with your own identity provider (Pocket ID)
 
 The identity provider is set up in the dashboard and kept in Pangolin's database, not in this role's configuration, so it is a manual step (checked against docs.pangolin.net/manage/identity-providers/pocket-id, 2026-12-31).

@@ -2,6 +2,9 @@
 gerbil:
   start_port: 51820
   base_endpoint: "{{ pangolin_server_dashboard_host }}"
+{% if pangolin_server_gerbil_subnet_group | length > 0 %}
+  subnet_group: "{{ pangolin_server_gerbil_subnet_group }}"
+{% endif %}
 app:
   dashboard_url: "https://{{ pangolin_server_dashboard_host }}"
   log_level: "info"
@@ -19,6 +22,15 @@ server:
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH"]
     allowed_headers: ["X-CSRF-Token", "Content-Type"]
     credentials: false
+{% if pangolin_server_orgs_subnet_group | length > 0 or pangolin_server_orgs_utility_subnet_group | length > 0 %}
+orgs:
+{% if pangolin_server_orgs_subnet_group | length > 0 %}
+  subnet_group: "{{ pangolin_server_orgs_subnet_group }}"
+{% endif %}
+{% if pangolin_server_orgs_utility_subnet_group | length > 0 %}
+  utility_subnet_group: "{{ pangolin_server_orgs_utility_subnet_group }}"
+{% endif %}
+{% endif %}
 flags:
   require_email_verification: false
   disable_signup_without_invite: {{ (not pangolin_server_open_signup) | lower }}

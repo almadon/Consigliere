@@ -86,3 +86,5 @@ No version has been released or tagged yet. The work since the last dated sectio
 - `RECONCILE_PROFILE=1` prints per-task timings.
 - Documentation brought onto the conformIT standard: README redesign with a layer diagram and a managed/not-managed contract, `docs/ownership.md`, `architecture.md`, `security.md`, `credits.md`, `STATE.md`, `decisions.md`, `AGENTS.md`, `LICENSE`.
 - Naming history and references to unrelated sibling projects removed from the docs.
+- `pangolin_server`: `pangolin_server_gerbil_subnet_group`, `_orgs_subnet_group` and `_orgs_utility_subnet_group` set Pangolin's three address pools. Empty keeps Pangolin's defaults, which sit in Tailscale's 100.64.0.0/10 range.
+
