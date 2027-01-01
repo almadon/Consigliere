@@ -18,7 +18,7 @@ See `defaults/main.yml`. The secret `pangolin.server` holds `pangolin_server_sec
 
 ## Address pools (Tailscale alongside Pangolin)
 
-Pangolin hands out tunnel addresses from three pools that default to the 100.64.0.0/10 range Tailscale uses for node addresses. On a host that also runs Tailscale set `pangolin_server_gerbil_subnet_group`, `pangolin_server_orgs_subnet_group` and `pangolin_server_orgs_utility_subnet_group` to a private range that nothing in the tailnet (subnet routes included) uses. The pools must not overlap each other or the subnet an organization was given when it was created (Organization settings). After changing the exit-node pool on an existing install run `docker exec pangolin pangctl clear-exit-nodes`, then restart Gerbil so it registers again; organizations that already exist keep their subnet.
+Pangolin hands out tunnel addresses from three pools that default to the 100.64.0.0/10 range Tailscale uses for node addresses. On a host that also runs Tailscale set `pangolin_server_gerbil_subnet_group`, `pangolin_server_orgs_subnet_group` and `pangolin_server_orgs_utility_subnet_group` to a private range that nothing in the tailnet (subnet routes included) uses. The pools must not overlap each other or the subnet an organization was given when it was created (Organization settings). After changing the exit-node pool on an existing install run `docker exec pangolin pangctl clear-exit-nodes`, then restart Gerbil so it registers again, and Traefik after it (Traefik shares Gerbil's network namespace and loses it when Gerbil restarts; until then ports 80 and 443 are refused); organizations that already exist keep their subnet.
 
 ## Sign-in with your own identity provider (Pocket ID)
 
