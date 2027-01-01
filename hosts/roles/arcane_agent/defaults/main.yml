@@ -35,7 +35,7 @@ arcane_agent_env_prefixed: "{{ arcane_agent_version in ['next', 'edge', 'dev'] o
 # The stacks directory (Arcane projects: one folder per stack with its compose file). It is bind-mounted into the agent at arcane_agent_stacks_path,
 # and the path on the host is arcane_agent_stacks_host_path. Both are /opt/stacks so a stack's relative bind mounts resolve to the same place
 # for Arcane and for the Docker daemon. A host whose own layout differs (Unraid keeps app data under /mnt/<pool>/appdata) sets only the host
-# side. That comes from the platform profile (hosts/platforms/, `stacks_dir`: /opt/stacks on Debian, /mnt/user/appdata/arcane on Unraid). Set the variable in
-# the host's vars only where the layout differs from its platform's, for example an Unraid pool named snapcache. The directory is created if it is missing.
+# side. That comes from the platform profile (hosts/platforms/, `stacks_dir`: /opt/stacks on Debian, /mnt/user/appdata/common/projects on Unraid). Set the variable in
+# the host's vars only where the layout differs from its platform's, for example an Unraid pool named snapcache. The directory is created if it is missing, except where the run is a container that cannot see it (Unraid).
 arcane_agent_stacks_path: /opt/stacks
 arcane_agent_stacks_host_path: "{{ platform_defaults.stacks_dir | default('/opt/stacks') }}"

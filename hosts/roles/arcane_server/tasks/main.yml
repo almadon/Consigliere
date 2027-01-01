@@ -33,6 +33,8 @@
     path: "{{ arcane_server_stacks_host_path }}"
     state: directory
     mode: "0755"
+  # Where the run is a container (Unraid), this path is on the host and out of its sight; Docker creates the bind source when the container starts.
+  when: "'host' in platform_capabilities"
 
 - name: Write Arcane settings (holds the keys)
   ansible.builtin.template:
