@@ -51,4 +51,6 @@ pangolin_server_mm_port: 3456
 pangolin_server_gerbil_subnet_group: ""
 pangolin_server_orgs_subnet_group: ""
 pangolin_server_orgs_utility_subnet_group: ""
-
+# Size of the block each Gerbil exit node takes from its pool (/24 by Pangolin's documentation; empty keeps Pangolin's own default, which has been seen to
+# be /22). A pool has to hold at least one block: a /24 pool needs this set to 24.
+pangolin_server_gerbil_block_size: ""

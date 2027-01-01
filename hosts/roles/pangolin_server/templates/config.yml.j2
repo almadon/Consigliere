@@ -5,6 +5,9 @@ gerbil:
 {% if pangolin_server_gerbil_subnet_group | length > 0 %}
   subnet_group: "{{ pangolin_server_gerbil_subnet_group }}"
 {% endif %}
+{% if pangolin_server_gerbil_block_size | string | length > 0 %}
+  block_size: {{ pangolin_server_gerbil_block_size | int }}
+{% endif %}
 app:
   dashboard_url: "https://{{ pangolin_server_dashboard_host }}"
   log_level: "info"
