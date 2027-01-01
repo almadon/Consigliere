@@ -1,0 +1,7 @@
+---
+description: "Pangolin edge (identity-aware reverse proxy and WireGuard tunnel server). Feature branch: an alternative to util/traefik, do not tag both on one host"
+order: 90
+roles: [pangolin_server]
+secrets: [pangolin.server]
+# The edge serves the world and terminates the site tunnels: HTTP, HTTPS and Pangolin's two WireGuard ports.
+requires: [fw/http, fw/https, fw/pangolin_tunnel]

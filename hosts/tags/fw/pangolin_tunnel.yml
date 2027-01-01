@@ -1,0 +1,5 @@
+---
+description: "Accept Pangolin's WireGuard tunnels (51820/udp) and its client relay (21820/udp) from the internet"
+firewall:
+  - {port: 51820, proto: udp}
+  - {port: 21820, proto: udp}

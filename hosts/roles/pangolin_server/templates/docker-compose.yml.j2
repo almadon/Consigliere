@@ -1,0 +1,88 @@
+# Managed by Ansible (hosts/roles/pangolin_server) -- edits here get overwritten on the next reconciliation run.
+# After Pangolin's manual Docker Compose install. The configuration is in ./config (config.yml, traefik/).
+name: pangolin
+services:
+  pangolin:
+    image: docker.io/fosrl/pangolin:{{ 'ee-' if pangolin_server_enterprise else '' }}{{ pangolin_server_version }}
+    container_name: pangolin
+    restart: unless-stopped
+    volumes:
+      - ./config:/app/config
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/api/v1/"]
+      interval: "10s"
+      timeout: "10s"
+      retries: 15
+
+  gerbil:
+    image: docker.io/fosrl/gerbil:{{ pangolin_server_gerbil_version }}
+    container_name: gerbil
+    restart: unless-stopped
+    depends_on:
+      pangolin:
+        condition: service_healthy
+    command:
+      - --reachableAt=http://gerbil:3004
+      - --generateAndSaveKeyTo=/var/config/key
+      - --remoteConfig=http://pangolin:3001/api/v1/
+    volumes:
+      - ./config/:/var/config
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    # Traefik shares this container's network, so its ports are published here. Traefik's own API (8080, no login) is not published.
+    ports:
+      - 51820:51820/udp
+      - 21820:21820/udp
+      - 443:443
+      - 80:80
+
+  traefik:
+    image: docker.io/traefik:{{ pangolin_server_traefik_version }}
+    container_name: traefik
+    restart: unless-stopped
+    network_mode: service:gerbil
+    depends_on:
+      pangolin:
+        condition: service_healthy
+    command:
+      - --configFile=/etc/traefik/traefik_config.yml
+{% if pangolin_server_acme_challenge == 'dns' and pangolin_server_acme_dns_env %}
+    environment:
+{% for k, v in pangolin_server_acme_dns_env.items() %}
+      - {{ k }}={{ v }}
+{% endfor %}
+{% endif %}
+    volumes:
+      - ./config/traefik:/etc/traefik:ro
+      - ./config/letsencrypt:/letsencrypt
+      - ./config/traefik/logs:/var/log/traefik
+{% if pangolin_server_middleware_manager %}
+
+  middleware-manager:
+    image: docker.io/hhftechnology/middleware-manager:{{ pangolin_server_mm_version }}
+    container_name: middleware-manager
+    restart: unless-stopped
+    depends_on:
+      pangolin:
+        condition: service_healthy
+    volumes:
+      - ./mm-data:/data
+      - ./config/middleware-manager:/app/config
+    environment:
+      - ACTIVE_DATA_SOURCE=pangolin
+      - PANGOLIN_API_URL=http://pangolin:3001/api/v1
+      - TRAEFIK_API_URL=http://gerbil:8080
+      - DB_PATH=/data/middleware.db
+      - PORT=3456
+      - ADMIN_TOKEN={{ pangolin_server_mm_admin_token }}
+      - PROVIDER_TOKEN={{ pangolin_server_mm_provider_token }}
+    # The login is ADMIN_TOKEN, and the port is on the tailnet address only, never on a public one.
+    ports:
+      - "{{ pangolin_server_mm_bind_address }}:{{ pangolin_server_mm_port }}:3456"
+{% endif %}
+
+networks:
+  default:
+    driver: bridge
+    name: pangolin

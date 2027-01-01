@@ -1,0 +1,44 @@
+---
+# Pangolin (fosrl/pangolin): identity-aware reverse proxy plus WireGuard site tunnels, as three containers (Pangolin, Gerbil, Traefik), after the
+# project's own manual Docker Compose install (docs.pangolin.net/self-host/manual/docker-compose, read 2026-12-31). This role is on a feature branch:
+# it is an alternative to traefik_server, and one host runs one of the two (both want ports 80 and 443).
+#
+# Secrets come from the fleet repo's secret pangolin.server (config/secrets/pangolin/server.yml):
+#   pangolin_server_secret                  a long random value (openssl rand -hex 32); rotate with `pangctl rotate-server-secret`
+#   pangolin_server_acme_dns_env            (DNS-01 only) a map of the DNS provider's credentials, for Traefik's lego client
+#   pangolin_server_mm_admin_token          (Middleware Manager only) the UI and API login, 16 or more characters
+#   pangolin_server_mm_provider_token       (Middleware Manager only) what Traefik presents to fetch its configuration
+# The Enterprise Edition licence key is not a setting: enter it once in the dashboard (Server Admin > License). It binds to this server.
+
+pangolin_server_dir: /opt/pangolin
+
+# The dashboard and API name, and the parent domain(s) resources are published under. Required.
+pangolin_server_dashboard_host: ""
+pangolin_server_base_domains: []
+pangolin_server_acme_email: ""
+
+# Enterprise Edition image (SQLite): ee-<tag>. Free for personal use and under $100,000 of annual revenue, with a licence key.
+pangolin_server_enterprise: false
+# "latest" follows the project. The database migrates forward on start, so a newer image cannot go back: pin a version once one is chosen (VERIFY the tag format).
+pangolin_server_version: latest
+pangolin_server_gerbil_version: latest
+pangolin_server_traefik_version: v3.7
+# The Badger plugin (Pangolin's authentication in Traefik). Check github.com/fosrl/badger for the release that matches the Pangolin version.
+pangolin_server_badger_version: v1.4.0
+
+# Certificates. "http" is a certificate per name (HTTP-01 on port 80); "dns" (DNS-01, needed for wildcards) needs the provider's lego name and credentials.
+pangolin_server_acme_challenge: http
+pangolin_server_acme_dns_provider: ""
+pangolin_server_acme_dns_env: {}
+
+# Accept new sign-ups without an invitation. Off: an admin invites every user.
+pangolin_server_open_signup: false
+pangolin_server_anonymous_telemetry: false
+pangolin_server_allow_raw_resources: true
+
+# Middleware Manager (community project, hhftechnology/middleware-manager): per-resource rate limits, headers, CrowdSec. Its rules are its own state, set in its UI
+# and kept in its database, not in git. It has its own login (ADMIN_TOKEN, 5.1.0 and later) and its port is published on the tailnet address only.
+pangolin_server_middleware_manager: false
+pangolin_server_mm_version: v5.4.0
+pangolin_server_mm_bind_address: "{{ tailscale_ipv4 | default('127.0.0.1', true) }}"
+pangolin_server_mm_port: 3456

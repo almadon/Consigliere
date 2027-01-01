@@ -1,0 +1,5 @@
+---
+# What this role needs from the platform (hosts/platforms/README.md): Docker. The compose files and paths below are written for Debian
+# (written_for), so on another platform the layout comes from the platform profile, not from this role.
+written_for: debian
+requires: [docker]

@@ -1,0 +1,28 @@
+# pangolin_server
+
+**Feature branch (`feat/pangolin`), not for `main` yet.** Runs [Pangolin](https://docs.pangolin.net): an identity-aware reverse proxy and WireGuard tunnel server, as three containers (Pangolin, Gerbil, Traefik) after the project's own manual Docker Compose install. It is an alternative to [`traefik_server`](../traefik_server/README.md): a host runs one of them, because both want ports 80 and 443. Tag a host `util: [pangolin]`.
+
+- **Owns:** `/opt/pangolin` (compose file, `config/config.yml`, `config/traefik/*`), the three containers, the certificate store (`config/letsencrypt`) and Pangolin's database (`config/db`).
+- **Does not own:** the organisation, sites, resources and users inside Pangolin. They live in its database, created in the dashboard, with the Integration API or from blueprints (planned: a `pangolin_sites` role and blueprints generated from `config/routes/`).
+- **Written for Debian** (`platform.yml`). Paths and ports are Debian's; another platform gets its layout from the platform profile.
+
+## Settings and secrets
+
+See `defaults/main.yml`. The secret `pangolin.server` holds `pangolin_server_secret` (and, when used, `pangolin_server_acme_dns_env`, `pangolin_server_mm_admin_token`, `pangolin_server_mm_provider_token`).
+
+## First start (manual, once)
+
+1. Reconcile the host. Pangolin prints a one-time setup token in its log (`docker logs pangolin`); open `https://<dashboard host>/auth/initial-setup` and create the first admin. **VERIFY** the path on the version you run.
+2. Create the organisation. Enterprise Edition: Server Admin > License, enter the key (it binds to this server's host ID; a rebuilt server needs the binding cleared first).
+3. Create an Integration API key for the organisation (used for blueprints, later by Ansible).
+
+## Gotchas found while reading the documentation (2026-12-31)
+
+- **Middlewares are global or a separate tool.** `traefik.additional_middlewares` in Pangolin's config applies to every resource router, not one. The `rate_limit` in its config file is only for the browser gateway, and `rate_limits` throttles Pangolin's own API. Per-resource rate limits, headers and CrowdSec need [Middleware Manager](https://github.com/hhftechnology/middleware-manager) (community, not supported by Pangolin), which this role can run (`pangolin_server_middleware_manager`).
+- **Middleware Manager's rules are its own state.** They are set in its UI and kept in `mm-data/`, not in git. It can also rewrite Traefik's `traefik_config.yml` (plugins); this role writes that file, so a reconcile puts the managed version back.
+- **Middleware Manager needs its login.** 5.0.0 had none. From 5.1.0 `ADMIN_TOKEN` protects the UI and API, and `PROVIDER_TOKEN` protects the configuration Traefik polls. This role refuses to start it without two different tokens of 16 or more characters, and publishes its port on the tailnet address only.
+- **Traefik's API (port 8080) has no login.** It is not published: Traefik shares Gerbil's network, and only Gerbil's ports are.
+- **The database migrates forward on start.** A newer image cannot go back, so the compose file is written outside `safe_apply` (decision 34 leaves out services that migrate their data); the configuration files are inside it and roll back if Pangolin is unhealthy.
+- **Certificates.** Wildcards need DNS-01 with a provider Traefik supports; the resolver name must match Pangolin's `cert_resolver`. Cert Warden is not used by this role.
+- **High availability is Enterprise only** (clustering). One edge host is a single point of failure for every published site; Tailscale stays as the management path.
+- **Not verified:** a live run of this role, the `safe_apply` health command, and image tag formats for pinning.

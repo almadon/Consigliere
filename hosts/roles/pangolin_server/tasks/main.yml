@@ -1,0 +1,98 @@
+---
+# Applied to hosts tagged util:pangolin. See defaults/main.yml for what is expected from the fleet repo. Written for Debian (platform.yml).
+
+- name: Load this role's secrets
+  ansible.builtin.include_role:
+    name: load_secrets
+  vars:
+    load_secrets_scopes: [pangolin.server]
+
+- name: Refuse to run without what Pangolin needs
+  ansible.builtin.assert:
+    that:
+      - pangolin_server_dashboard_host | length > 0
+      - pangolin_server_base_domains | length > 0
+      - pangolin_server_acme_email | length > 0
+      - pangolin_server_secret is defined and pangolin_server_secret | length >= 32 and pangolin_server_secret is not search('CHANGEME')
+      - pangolin_server_acme_challenge in ['http', 'dns']
+      - pangolin_server_acme_challenge == 'http' or (pangolin_server_acme_dns_provider | length > 0 and pangolin_server_acme_dns_env | length > 0)
+      - >-
+        not pangolin_server_middleware_manager or (
+        pangolin_server_mm_admin_token | default('') | length >= 16 and pangolin_server_mm_provider_token | default('') | length >= 16
+        and pangolin_server_mm_admin_token != pangolin_server_mm_provider_token)
+    fail_msg: >-
+      pangolin_server_dashboard_host, pangolin_server_base_domains and pangolin_server_acme_email must be set, the secret pangolin.server must hold
+      pangolin_server_secret (32 or more characters; openssl rand -hex 32), a DNS-01 setup needs pangolin_server_acme_dns_provider and _env, and
+      Middleware Manager needs two different tokens of 16 or more characters (pangolin_server_mm_admin_token and _mm_provider_token).
+      A host runs Pangolin or Traefik (traefik_server), not both: both want ports 80 and 443.
+    quiet: true
+
+- name: Create Pangolin's directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0750"
+  loop:
+    - "{{ pangolin_server_dir }}"
+    - "{{ pangolin_server_dir }}/config"
+    - "{{ pangolin_server_dir }}/config/db"
+    - "{{ pangolin_server_dir }}/config/letsencrypt"
+    - "{{ pangolin_server_dir }}/config/traefik"
+    - "{{ pangolin_server_dir }}/config/traefik/logs"
+
+- name: Create Middleware Manager's directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0750"
+  loop:
+    - "{{ pangolin_server_dir }}/mm-data"
+    - "{{ pangolin_server_dir }}/config/middleware-manager"
+  when: pangolin_server_middleware_manager
+
+# The compose file holds the image versions and the DNS credentials. A newer Pangolin image migrates its database when it starts, and that cannot be
+# rolled back, so the compose file is written plainly and is not part of safe_apply (decision 34: a service that migrates its data is left out).
+- name: Write the compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ pangolin_server_dir }}/docker-compose.yml"
+    mode: "0600"
+  no_log: true
+  register: _pangolin_server_compose
+
+- name: Check that no container this role needs is already taken by something else
+  ansible.builtin.include_role:
+    name: docker
+    tasks_from: guard_containers
+  vars:
+    docker_guard_containers: "{{ ['pangolin', 'gerbil', 'traefik'] + (['middleware-manager'] if pangolin_server_middleware_manager else []) }}"
+    docker_guard_dir: "{{ pangolin_server_dir }}"
+
+# The configuration files can be rolled back: if Pangolin is not healthy after a change, the previous files are put back.
+- name: Apply Pangolin's configuration safely
+  ansible.builtin.include_role:
+    name: safe_apply
+  vars:
+    safe_apply_name: pangolin
+    safe_apply_files:
+      - dest: "{{ pangolin_server_dir }}/config/config.yml"
+        content: "{{ lookup('ansible.builtin.template', 'config.yml.j2') }}"
+        mode: "0600"
+      - dest: "{{ pangolin_server_dir }}/config/traefik/traefik_config.yml"
+        content: "{{ lookup('ansible.builtin.template', 'traefik_config.yml.j2') }}"
+        mode: "0600"
+      - dest: "{{ pangolin_server_dir }}/config/traefik/dynamic_config.yml"
+        content: "{{ lookup('ansible.builtin.template', 'dynamic_config.yml.j2') }}"
+        mode: "0644"
+    safe_apply_restart: {kind: compose, project_src: "{{ pangolin_server_dir }}", name: pangolin}
+    safe_apply_health: {command: "docker exec pangolin curl -fsS http://localhost:3001/api/v1/", wait: 90}
+  when: not ansible_check_mode
+  no_log: true
+
+# safe_apply acts only when files change, so a first start that failed would otherwise look fine on the next run.
+- name: Make sure Pangolin is running
+  community.docker.docker_compose_v2:
+    project_src: "{{ pangolin_server_dir }}"
+    state: present
+    pull: "{{ 'always' if _pangolin_server_compose.changed else 'missing' }}"
+  when: not ansible_check_mode

@@ -1,0 +1,26 @@
+# Managed by Ansible (hosts/roles/pangolin_server) -- edits here get overwritten on the next reconciliation run.
+gerbil:
+  start_port: 51820
+  base_endpoint: "{{ pangolin_server_dashboard_host }}"
+app:
+  dashboard_url: "https://{{ pangolin_server_dashboard_host }}"
+  log_level: "info"
+  telemetry:
+    anonymous_usage: {{ pangolin_server_anonymous_telemetry | lower }}
+domains:
+{% for d in pangolin_server_base_domains %}
+  domain{{ loop.index }}:
+    base_domain: "{{ d }}"
+{% endfor %}
+server:
+  secret: "{{ pangolin_server_secret }}"
+  cors:
+    origins: ["https://{{ pangolin_server_dashboard_host }}"]
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH"]
+    allowed_headers: ["X-CSRF-Token", "Content-Type"]
+    credentials: false
+flags:
+  require_email_verification: false
+  disable_signup_without_invite: {{ (not pangolin_server_open_signup) | lower }}
+  disable_user_create_org: false
+  allow_raw_resources: {{ pangolin_server_allow_raw_resources | lower }}
