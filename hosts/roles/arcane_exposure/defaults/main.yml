@@ -1,0 +1,24 @@
+---
+# Arcane exposure report: asks the Arcane manager which container ports each host publishes, and alerts on any that is reachable from outside and
+# not declared. It needs no agent on the hosts: Arcane already lists every container's port mappings. See README.md.
+#
+# The manager (its public URL, for example https://arcane.example.com) and a READ-ONLY API key in the secret arcane.monitor (arcane_monitor_api_key).
+# Do not reuse the key that adds agents (arcane.api): this job only reads.
+arcane_exposure_manager_url: ""
+arcane_exposure_secret_scope: arcane.monitor
+
+# What each host may publish to the internet: [{name: <Arcane environment name>, tcp: [ports], udp: [ports]}]. Normally the fleet passes its
+# exposure_watch_targets, because what the outside scan expects to find open is what a host may publish.
+arcane_exposure_targets: "{{ exposure_watch_targets | default([]) }}"
+# Extra allowed ports, for example [{name: armoni, tcp: [8443]}], kept apart from the scan's list.
+arcane_exposure_allow: []
+# Which hosts are judged: "declared" (only those named in arcane_exposure_targets, i.e. hosts with a public address) or "all" (every Arcane
+# environment; a host with no entry may publish nothing to all interfaces).
+arcane_exposure_scope: declared
+# A published port counts as exposed when it is bound to all interfaces (0.0.0.0, ::, empty) or to an address that is not loopback, private or
+# Tailscale. Host-network containers are not listed by Arcane's port view; the firewall covers those.
+arcane_exposure_schedule: "*-*-* *:17:00"
+arcane_exposure_randomized_delay: 5min
+# Repeat a finding that persists this often (days). 0: notify once.
+arcane_exposure_repeat_days: 7
+arcane_exposure_notify_cleared: false

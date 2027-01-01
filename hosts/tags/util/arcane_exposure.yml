@@ -1,0 +1,5 @@
+---
+description: "Arcane exposure report: asks the Arcane manager which container ports each host publishes and alerts on undeclared ones that are reachable from outside"
+order: 72
+roles: [arcane_exposure]
+secrets: [arcane.monitor]

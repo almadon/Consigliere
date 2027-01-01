@@ -1,0 +1,8 @@
+{{ {
+  '_comment': 'Managed by Ansible (hosts/roles/arcane_exposure) -- edits here get overwritten on the next reconciliation run.',
+  'manager_url': arcane_exposure_manager_url | regex_replace('/+$', ''),
+  'scope': arcane_exposure_scope,
+  'repeat_days': arcane_exposure_repeat_days | int,
+  'notify_cleared': arcane_exposure_notify_cleared | bool,
+  'declared': arcane_exposure_targets + arcane_exposure_allow
+} | to_nice_json }}

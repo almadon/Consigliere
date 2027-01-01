@@ -1,0 +1,76 @@
+---
+- name: Load the read-only Arcane key
+  ansible.builtin.include_role:
+    name: load_secrets
+  vars:
+    load_secrets_scopes: ["{{ arcane_exposure_secret_scope }}"]
+
+- name: Check the settings
+  ansible.builtin.assert:
+    that:
+      - arcane_exposure_manager_url | length > 0
+      - arcane_exposure_manager_url is match('^https?://')
+      - arcane_exposure_scope in ['declared', 'all']
+      - arcane_monitor_api_key | default('') | length > 0
+      - arcane_monitor_api_key | default('') != 'CHANGEME'
+    fail_msg: >-
+      Set arcane_exposure_manager_url (https://...), and store a read-only Arcane API key in the secret {{ arcane_exposure_secret_scope }}
+      (arcane_monitor_api_key). arcane_exposure_scope is declared or all.
+    quiet: true
+
+- name: Install python3
+  ansible.builtin.include_role:
+    name: platform
+    tasks_from: package
+  vars:
+    platform_package: [python3]
+
+- name: Install the report
+  ansible.builtin.copy:
+    src: fleet-arcane-exposure.py
+    dest: /usr/local/sbin/fleet-arcane-exposure
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Write the configuration
+  ansible.builtin.template:
+    src: fleet-arcane-exposure.json.j2
+    dest: /etc/fleet-arcane-exposure.json
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Store the API key (root only)
+  ansible.builtin.copy:
+    content: "{{ arcane_monitor_api_key }}\n"
+    dest: /etc/fleet-arcane-exposure.key
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Keep the state directory
+  ansible.builtin.file:
+    path: /var/lib/fleet-arcane-exposure
+    state: directory
+    mode: "0750"
+
+- name: Schedule the report
+  ansible.builtin.include_role:
+    name: platform
+    tasks_from: schedule
+  vars:
+    platform_schedule:
+      name: fleet-arcane-exposure
+      header: "Managed by Ansible (hosts/roles/arcane_exposure)"
+      description: "Ask Arcane which container ports are published to the outside and alert on undeclared ones"
+      timer_description: "Scheduled Arcane exposure report"
+      calendar: "{{ arcane_exposure_schedule }}"
+      randomized_delay: "{{ arcane_exposure_randomized_delay }}"
+      command: /usr/local/sbin/fleet-arcane-exposure
+      service_options:
+        - Nice=10
+        - TimeoutStartSec=5min
+        - ProtectHome=true
+        - PrivateTmp=true

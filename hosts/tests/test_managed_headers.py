@@ -22,6 +22,7 @@ HEAD_LINES = 12
 EXCEPTIONS = {
     "{{ restic_server_dir }}/htpasswd": "a credential file with its own parser; a comment line has not been shown to be safe",
     "/etc/fleet-exposure-watch.key": "the whole content is the key",
+    "/etc/fleet-arcane-exposure.key": "the whole content is the key",
     "{{ grafana_server_dir }}/dashboards/{{ item.name }}.json": "a dashboard definition; an unknown key has not been shown to be safe",
     "/var/lib/platform-artifacts/{{ platform_artifact.name }}": "the installed version number, read back as the whole file",
     "{{ item.dest }}": "safe_apply and platform_artifact write what their caller gives them; the callers are checked",
