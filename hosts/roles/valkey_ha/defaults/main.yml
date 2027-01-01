@@ -1,0 +1,26 @@
+---
+# Highly available Valkey (the Redis-compatible server): one primary, the other nodes replicate it, and a Sentinel on every node votes to promote a replica when
+# the primary goes away. Written for Pangolin's cluster mode, which shares state through a Redis-compatible server. See README.md.
+#
+# The nodes: every host that runs this role, with an address the OTHER nodes can reach (the Tailscale address; nothing here listens on a public one).
+#   valkey_ha_nodes: [{name: nova, address: 100.x.x.1}, {name: constant, address: 100.x.x.2}, {name: armoni, address: 100.x.x.3}]
+# Use an odd number of nodes (1 for a test, 3 for a cluster that survives one failure): Sentinel needs a majority to agree.
+valkey_ha_nodes: []
+valkey_ha_primary: ""                    # the node that starts as the primary (by name); empty = the first in the list. After a failover Sentinel decides, not this.
+valkey_ha_name: pangolin                 # the primary's name in Sentinel
+valkey_ha_dir: /opt/valkey-ha
+valkey_ha_image: valkey/valkey:8.0.14-alpine
+valkey_ha_port: 6379
+valkey_ha_sentinel_port: 26379
+valkey_ha_down_after_ms: 10000           # how long the primary must be silent before a Sentinel thinks it is down
+valkey_ha_failover_timeout_ms: 60000
+# The numeric user the container runs as, which must own the directories Sentinel rewrites its configuration in.
+valkey_ha_uid: 999
+
+# The password comes from the fleet repo's secret valkey.ha (config/secrets/valkey/ha.yml): valkey_ha_password (letters, digits, - and _; 16 or more characters).
+# One password is used for clients, replication and the Sentinels.
+#
+# The two configuration files (valkey.conf, sentinel.conf) are written ONLY when they do not exist: Valkey and Sentinel rewrite them during a failover, and
+# writing them again would point a node back at a primary that no longer is. To change a setting or the password on a running cluster, see the README;
+# true here writes them again on this run (only on a cluster that is down or about to be rebuilt).
+valkey_ha_rewrite_config: false

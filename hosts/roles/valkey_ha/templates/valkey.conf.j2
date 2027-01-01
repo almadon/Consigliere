@@ -1,0 +1,13 @@
+# Managed by Ansible (hosts/roles/valkey_ha), written ONCE: Valkey rewrites it when Sentinel changes this node's role. See the role's README before editing.
+bind 0.0.0.0
+port 6379
+protected-mode no
+dir /data
+appendonly yes
+requirepass {{ valkey_ha_password }}
+masterauth {{ valkey_ha_password }}
+replica-announce-ip {{ _valkey_ha_self.address }}
+replica-announce-port {{ valkey_ha_port }}
+{% if _valkey_ha_self.name != _valkey_ha_primary_node.name %}
+replicaof {{ _valkey_ha_primary_node.address }} {{ valkey_ha_port }}
+{% endif %}

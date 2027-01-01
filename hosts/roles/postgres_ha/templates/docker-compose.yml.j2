@@ -1,0 +1,47 @@
+# Managed by Ansible (hosts/roles/postgres_ha) -- edits here get overwritten on the next reconciliation run.
+name: postgres-ha
+services:
+  etcd:
+    image: {{ postgres_ha_etcd_image }}
+    container_name: postgres-ha-etcd
+    restart: unless-stopped
+    environment:
+      ETCD_NAME: "{{ inventory_hostname }}"
+      ETCD_DATA_DIR: /etcd-data
+      ETCD_LISTEN_CLIENT_URLS: "http://0.0.0.0:2379"
+      ETCD_ADVERTISE_CLIENT_URLS: "http://{{ _postgres_ha_self.address }}:2379"
+      ETCD_LISTEN_PEER_URLS: "http://0.0.0.0:2380"
+      ETCD_INITIAL_ADVERTISE_PEER_URLS: "http://{{ _postgres_ha_self.address }}:2380"
+      ETCD_INITIAL_CLUSTER: "{% for n in postgres_ha_nodes %}{{ n.name }}=http://{{ n.address }}:2380{{ ',' if not loop.last else '' }}{% endfor %}"
+      ETCD_INITIAL_CLUSTER_STATE: new
+      ETCD_INITIAL_CLUSTER_TOKEN: "{{ postgres_ha_scope }}"
+    ports:
+      - "{{ _postgres_ha_self.address }}:2379:2379"
+      - "{{ _postgres_ha_self.address }}:2380:2380"
+    volumes:
+      - etcd-data:/etcd-data
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  postgres:
+    image: {{ postgres_ha_spilo_image }}
+    container_name: postgres-ha
+    hostname: "{{ inventory_hostname }}"
+    restart: unless-stopped
+    depends_on:
+      etcd:
+        condition: service_started
+    env_file:
+      - ./postgres-ha.env
+    ports:
+      - "{{ _postgres_ha_self.address }}:5432:5432"
+      - "{{ _postgres_ha_self.address }}:8008:8008"
+    volumes:
+      - pgdata:/home/postgres/pgdata
+
+volumes:
+  etcd-data:
+  pgdata:

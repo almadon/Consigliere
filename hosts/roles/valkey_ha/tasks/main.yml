@@ -1,0 +1,85 @@
+---
+# Applied to hosts tagged util:valkey_ha. See defaults/main.yml. Written for Debian (platform.yml).
+
+- name: Load this role's secrets
+  ansible.builtin.include_role:
+    name: load_secrets
+  vars:
+    load_secrets_scopes: [valkey.ha]
+
+- name: Find this host and the starting primary among the nodes
+  ansible.builtin.set_fact:
+    _valkey_ha_self: "{{ valkey_ha_nodes | selectattr('name', 'equalto', inventory_hostname) | first | default({}) }}"
+    _valkey_ha_primary_node: >-
+      {{ (valkey_ha_nodes | selectattr('name', 'equalto', valkey_ha_primary) | first | default({}))
+         if valkey_ha_primary | length > 0 else (valkey_ha_nodes | first | default({})) }}
+
+- name: Refuse to run without what the cluster needs
+  ansible.builtin.assert:
+    that:
+      - valkey_ha_nodes | length > 0
+      - _valkey_ha_self.address is defined
+      - _valkey_ha_primary_node.address is defined
+      - valkey_ha_nodes | map(attribute='name') | unique | list | length == valkey_ha_nodes | length
+      - valkey_ha_nodes | length is odd
+      - valkey_ha_password is defined and valkey_ha_password is match('^[A-Za-z0-9_-]{16,}$')
+    fail_msg: >-
+      valkey_ha_nodes must list this host (name as in the inventory, address reachable from the other nodes) and have an odd number of entries; valkey_ha_primary, if
+      set, must be one of them. The secret valkey.ha needs valkey_ha_password (16 or more of A-Z a-z 0-9 - _).
+    quiet: true
+  no_log: true
+
+- name: Create the directories (owned by the user the containers run as, because Valkey and Sentinel rewrite their files)
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "0750"
+  loop:
+    - {path: "{{ valkey_ha_dir }}", owner: root}
+    - {path: "{{ valkey_ha_dir }}/valkey", owner: "{{ valkey_ha_uid }}"}
+    - {path: "{{ valkey_ha_dir }}/sentinel", owner: "{{ valkey_ha_uid }}"}
+
+# Not part of safe_apply, and written only when missing (see defaults/main.yml): a failover edits these files, and a rollback or a rewrite would undo it.
+- name: Write the compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ valkey_ha_dir }}/docker-compose.yml"
+    mode: "0600"
+  register: _valkey_ha_compose
+
+- name: Write Valkey's configuration (once)
+  ansible.builtin.template:
+    src: valkey.conf.j2
+    dest: "{{ valkey_ha_dir }}/valkey/valkey.conf"
+    owner: "{{ valkey_ha_uid }}"
+    group: "{{ valkey_ha_uid }}"
+    mode: "0600"
+    force: "{{ valkey_ha_rewrite_config | bool }}"
+  no_log: true
+
+- name: Write Sentinel's configuration (once)
+  ansible.builtin.template:
+    src: sentinel.conf.j2
+    dest: "{{ valkey_ha_dir }}/sentinel/sentinel.conf"
+    owner: "{{ valkey_ha_uid }}"
+    group: "{{ valkey_ha_uid }}"
+    mode: "0600"
+    force: "{{ valkey_ha_rewrite_config | bool }}"
+  no_log: true
+
+- name: Check that no container this role needs is already taken by something else
+  ansible.builtin.include_role:
+    name: docker
+    tasks_from: guard_containers
+  vars:
+    docker_guard_containers: [valkey-ha, valkey-ha-sentinel]
+    docker_guard_dir: "{{ valkey_ha_dir }}"
+
+- name: Start the node
+  community.docker.docker_compose_v2:
+    project_src: "{{ valkey_ha_dir }}"
+    state: present
+    pull: "{{ 'always' if _valkey_ha_compose.changed else 'missing' }}"
+  when: not ansible_check_mode

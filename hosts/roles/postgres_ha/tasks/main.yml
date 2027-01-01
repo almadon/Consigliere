@@ -1,0 +1,101 @@
+---
+# Applied to hosts tagged util:postgres_ha. See defaults/main.yml. Written for Debian (platform.yml).
+
+- name: Load this role's secrets
+  ansible.builtin.include_role:
+    name: load_secrets
+  vars:
+    load_secrets_scopes: [postgres.ha]
+
+- name: Find this host among the nodes
+  ansible.builtin.set_fact:
+    _postgres_ha_self: "{{ postgres_ha_nodes | selectattr('name', 'equalto', inventory_hostname) | first | default({}) }}"
+
+- name: Refuse to run without what the cluster needs
+  ansible.builtin.assert:
+    that:
+      - postgres_ha_nodes | length > 0
+      - _postgres_ha_self.address is defined
+      - postgres_ha_nodes | map(attribute='name') | unique | list | length == postgres_ha_nodes | length
+      - postgres_ha_nodes | length is odd
+      - postgres_ha_superuser_password is defined and postgres_ha_superuser_password is match('^[A-Za-z0-9_-]{16,}$')
+      - postgres_ha_standby_password is defined and postgres_ha_standby_password is match('^[A-Za-z0-9_-]{16,}$')
+      - postgres_ha_admin_password is defined and postgres_ha_admin_password is match('^[A-Za-z0-9_-]{16,}$')
+      - postgres_ha_databases | map(attribute='owner') | select('in', postgres_ha_users | default({})) | list | length == postgres_ha_databases | length
+      - (postgres_ha_users | default({})).values() | reject('match', '^[A-Za-z0-9_-]{16,}$') | list | length == 0
+    fail_msg: >-
+      postgres_ha_nodes must list this host (name as in the inventory, address reachable from the other nodes) and have an odd number of entries. The secret postgres.ha
+      needs postgres_ha_superuser_password, _standby_password and _admin_password (16 or more of A-Z a-z 0-9 - _), and postgres_ha_users needs a password, of the
+      same kind, for the owner of each database.
+    quiet: true
+  no_log: true
+
+- name: Create the directory
+  ansible.builtin.file:
+    path: "{{ postgres_ha_dir }}"
+    state: directory
+    mode: "0750"
+
+# Neither file is part of safe_apply: rolling one member's files back inside a running cluster is not safe (see the role's README for the recovery plan).
+- name: Write the compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ postgres_ha_dir }}/docker-compose.yml"
+    mode: "0600"
+  register: _postgres_ha_compose
+
+- name: Write the environment file (the passwords)
+  ansible.builtin.template:
+    src: postgres-ha.env.j2
+    dest: "{{ postgres_ha_dir }}/postgres-ha.env"
+    mode: "0600"
+  no_log: true
+  register: _postgres_ha_env
+
+- name: Check that no container this role needs is already taken by something else
+  ansible.builtin.include_role:
+    name: docker
+    tasks_from: guard_containers
+  vars:
+    docker_guard_containers: [postgres-ha, postgres-ha-etcd]
+    docker_guard_dir: "{{ postgres_ha_dir }}"
+
+# Starting a node is safe at any time: it joins the cluster when etcd has a majority. The environment file is read only when a container is created, so a
+# changed file recreates the containers (Patroni keeps its data in the volume).
+- name: Start the node
+  community.docker.docker_compose_v2:
+    project_src: "{{ postgres_ha_dir }}"
+    state: present
+    pull: "{{ 'always' if _postgres_ha_compose.changed else 'missing' }}"
+    recreate: "{{ 'always' if _postgres_ha_env.changed else 'auto' }}"
+  when: not ansible_check_mode
+
+- name: Wait for this node's Patroni to answer
+  ansible.builtin.command: "curl -s -o /dev/null -w '%{http_code}' http://{{ _postgres_ha_self.address }}:8008/health"
+  register: _postgres_ha_health
+  until: _postgres_ha_health.stdout == '200'
+  retries: "{{ (postgres_ha_wait | int) // 5 }}"
+  delay: 5
+  failed_when: false
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Ask this node whether it is the leader
+  ansible.builtin.command: "curl -s -o /dev/null -w '%{http_code}' http://{{ _postgres_ha_self.address }}:8008/primary"
+  register: _postgres_ha_primary
+  changed_when: false
+  failed_when: false
+  when: not ansible_check_mode
+
+# Only the leader can create roles and databases (they replicate to the others). Every node runs this, so whichever node leads does it, within one run
+# of the reconciler after the cluster has a leader. It can be run again at any time.
+- name: Create the databases and their owners (leader only)
+  ansible.builtin.command:
+    argv: [docker, exec, -i, postgres-ha, psql, -U, postgres, -v, ON_ERROR_STOP=1, -q]
+    stdin: "{{ lookup('ansible.builtin.template', 'databases.sql.j2') }}"
+  when:
+    - not ansible_check_mode
+    - postgres_ha_databases | length > 0
+    - _postgres_ha_primary.stdout | default('') == '200'
+  changed_when: false
+  no_log: true

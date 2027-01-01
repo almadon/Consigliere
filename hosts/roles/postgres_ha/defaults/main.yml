@@ -1,0 +1,25 @@
+---
+# Highly available PostgreSQL: Patroni (inside Zalando's Spilo image) on each node, with a small etcd cluster holding who is the leader. One leader, the other
+# nodes follow it and take over if it goes away. Written for Pangolin's cluster mode, but any app can use the database. See README.md.
+#
+# The nodes: every host that runs this role, with an address the OTHER nodes can reach (the Tailscale address; nothing here listens on a public one).
+#   postgres_ha_nodes: [{name: nova, address: 100.x.x.1}, {name: constant, address: 100.x.x.2}, {name: armoni, address: 100.x.x.3}]
+# Use an odd number of nodes (1 for a test, 3 for a cluster that survives one failure): etcd needs a majority.
+postgres_ha_nodes: []
+postgres_ha_scope: pangolin              # the cluster's name; every node uses the same
+postgres_ha_dir: /opt/postgres-ha
+
+# Databases and the roles that own them: [{name: pangolin, owner: pangolin}]. Each owner needs a password in the secret (postgres_ha_users).
+postgres_ha_databases: []
+
+# Secrets come from the fleet repo's secret postgres.ha (config/secrets/postgres/ha.yml):
+#   postgres_ha_superuser_password   the postgres superuser           (letters, digits, - and _ only; 16 or more characters)
+#   postgres_ha_standby_password     the replication user's password  (same rules)
+#   postgres_ha_admin_password       Spilo's admin user               (same rules)
+#   postgres_ha_users                {role name: password}            one for each database owner (same rules)
+
+# Image versions. Spilo is PostgreSQL, Patroni and tooling in one image; its tag names the PostgreSQL major version (4.0-p3 is PostgreSQL 17).
+postgres_ha_spilo_image: ghcr.io/zalando/spilo-17:4.0-p3
+postgres_ha_etcd_image: quay.io/coreos/etcd:v3.5.17
+# Seconds to wait, after the containers are up, for this node's Patroni to answer before the databases are looked at.
+postgres_ha_wait: 120

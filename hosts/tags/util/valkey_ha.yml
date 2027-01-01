@@ -1,0 +1,5 @@
+---
+description: "Highly available Valkey (primary, replicas and Sentinel in Docker, one node per tagged host): the shared cache for Pangolin's cluster mode. Use an odd number of hosts"
+order: 80
+roles: [valkey_ha]
+secrets: [valkey.ha]

@@ -13,6 +13,7 @@ No version has been released or tagged yet. The work since the last dated sectio
 
 ### Added
 
+- **`postgres_ha` and `valkey_ha` roles, tags `util/postgres_ha` and `util/valkey_ha` (feature branch).** A replicated PostgreSQL (Patroni in Zalando's Spilo image, with a small etcd cluster) and a replicated Valkey (primary, replicas and Sentinel), one node per tagged host, every port published on the node's Tailscale address only. The shared database and cache for Pangolin's cluster mode. Tested by rendering the templates only; never run on a host.
 - **`pangolin_server`: wildcard certificates by DNS challenge.** New `pangolin_server_prefer_wildcard_cert`; the base domain is now declared with `cert_resolver: letsencrypt` explicitly; the README explains the DNS-01 settings and the credentials map.
 - **An `arcane_exposure` role and tag `util/arcane_exposure`.** Asks the Arcane manager which container ports each host publishes and alerts (fleet-notify) on any that is reachable from outside and not declared, by default against the exposure scan's target list. Needs a read-only Arcane API key in the secret `arcane.monitor`. Tested against a mock manager only.
 - **A `pangolin_server` role (feature branch, not on `main`).** Runs Pangolin, Gerbil and Traefik, with an optional Middleware Manager on the tailnet address, selected by `util: [pangolin]`. See decision 44.

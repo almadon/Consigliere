@@ -1,0 +1,5 @@
+---
+description: "Highly available PostgreSQL (Patroni and etcd in Docker, one node per tagged host): the shared database for Pangolin's cluster mode. Use an odd number of hosts"
+order: 80
+roles: [postgres_ha]
+secrets: [postgres.ha]

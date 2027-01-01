@@ -1,0 +1,4 @@
+---
+# What this role needs from the platform (hosts/platforms/README.md): Docker. The compose file and paths are written for Debian (written_for).
+written_for: debian
+requires: [docker]

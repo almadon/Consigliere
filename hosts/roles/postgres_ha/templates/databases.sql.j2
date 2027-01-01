@@ -1,0 +1,6 @@
+-- Managed by Ansible (hosts/roles/postgres_ha). Safe to run again: it only creates what is missing and sets the passwords.
+{% for db in postgres_ha_databases %}
+DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{{ db.owner }}') THEN CREATE ROLE "{{ db.owner }}" LOGIN; END IF; END $$;
+ALTER ROLE "{{ db.owner }}" PASSWORD '{{ postgres_ha_users[db.owner] }}';
+SELECT 'CREATE DATABASE "{{ db.name }}" OWNER "{{ db.owner }}"' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '{{ db.name }}')\gexec
+{% endfor %}

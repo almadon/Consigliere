@@ -1,0 +1,14 @@
+# Managed by Ansible (hosts/roles/valkey_ha), written ONCE: Sentinel rewrites it as it learns the cluster. See the role's README before editing.
+bind 0.0.0.0
+port 26379
+dir /tmp
+protected-mode no
+requirepass {{ valkey_ha_password }}
+sentinel announce-ip {{ _valkey_ha_self.address }}
+sentinel announce-port {{ valkey_ha_sentinel_port }}
+sentinel monitor {{ valkey_ha_name }} {{ _valkey_ha_primary_node.address }} {{ valkey_ha_port }} {{ (valkey_ha_nodes | length) // 2 + 1 }}
+sentinel auth-pass {{ valkey_ha_name }} {{ valkey_ha_password }}
+sentinel sentinel-pass {{ valkey_ha_password }}
+sentinel down-after-milliseconds {{ valkey_ha_name }} {{ valkey_ha_down_after_ms }}
+sentinel failover-timeout {{ valkey_ha_name }} {{ valkey_ha_failover_timeout_ms }}
+sentinel parallel-syncs {{ valkey_ha_name }} 1

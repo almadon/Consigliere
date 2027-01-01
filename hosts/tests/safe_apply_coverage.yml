@@ -9,6 +9,8 @@
 exempt:
   safe_apply: "this is the mechanism itself"
   platform: "provides the package, service and schedule building blocks; the role that calls them owns the change"
+  postgres_ha: "data service in a replicated cluster: rolling one member's files back while the others run is not safe; recovery plan in the role's README"
+  valkey_ha: "Sentinel rewrites the configuration during a failover, so the files are written once and never rolled back; recovery plan in the role's README"
 
 pending_limit: 23
 

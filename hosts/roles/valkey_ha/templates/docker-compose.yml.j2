@@ -1,0 +1,36 @@
+# Managed by Ansible (hosts/roles/valkey_ha) -- edits here get overwritten on the next reconciliation run.
+name: valkey-ha
+services:
+  valkey:
+    image: {{ valkey_ha_image }}
+    container_name: valkey-ha
+    restart: unless-stopped
+    user: "{{ valkey_ha_uid }}"
+    command: ["valkey-server", "/conf/valkey.conf"]
+    ports:
+      - "{{ _valkey_ha_self.address }}:{{ valkey_ha_port }}:6379"
+    volumes:
+      - ./valkey:/conf
+      - valkey-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -a \"$$(sed -n 's/^requirepass //p' /conf/valkey.conf)\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  sentinel:
+    image: {{ valkey_ha_image }}
+    container_name: valkey-ha-sentinel
+    restart: unless-stopped
+    user: "{{ valkey_ha_uid }}"
+    command: ["valkey-sentinel", "/conf/sentinel.conf"]
+    ports:
+      - "{{ _valkey_ha_self.address }}:{{ valkey_ha_sentinel_port }}:26379"
+    volumes:
+      - ./sentinel:/conf
+    depends_on:
+      valkey:
+        condition: service_started
+
+volumes:
+  valkey-data:
