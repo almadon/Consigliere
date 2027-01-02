@@ -80,9 +80,14 @@
   changed_when: false
   when: not ansible_check_mode
 
-- name: Ask this node whether it is the leader
-  ansible.builtin.command: "curl -s -o /dev/null -w '%{http_code}' http://{{ _postgres_ha_self.address }}:8008/primary"
+# Ask PostgreSQL itself (not Patroni's HTTP port): 't' means this node is the primary. The reconciler skips runs when nothing in the repository changed, so this
+# cannot be left to a later run: it waits, up to the same time as above, for the database to accept connections after a fresh start or an election.
+- name: Ask this node whether it is the primary
+  ansible.builtin.command: "docker exec postgres-ha psql -U postgres -tAc 'SELECT NOT pg_is_in_recovery()'"
   register: _postgres_ha_primary
+  until: _postgres_ha_primary.rc == 0
+  retries: "{{ (postgres_ha_wait | int) // 5 }}"
+  delay: 5
   changed_when: false
   failed_when: false
   when: not ansible_check_mode
@@ -96,6 +101,6 @@
   when:
     - not ansible_check_mode
     - postgres_ha_databases | length > 0
-    - _postgres_ha_primary.stdout | default('') == '200'
+    - _postgres_ha_primary.stdout | default('') | trim == 't'
   changed_when: false
   no_log: true

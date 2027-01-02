@@ -18,7 +18,7 @@ letters, digits, `-` and `_`, 16 or more, so they can travel through SQL and env
 - The databases and owners are created by whichever node is the leader when the reconciler runs, and again on any later run. It only creates what is missing.
 - A node that was down comes back and catches up by itself.
 - Clients connect to the leader. This role does not give them one stable address; that is what the HAProxy step of the Pangolin cluster adds (`/primary` on port 8008 answers 200
-  only on the leader).
+  only on the leader). Creating the databases asks PostgreSQL itself whether it is the primary (`pg_is_in_recovery()`) and waits for it to answer..
 
 ## Not safe_apply
 
